@@ -6,7 +6,7 @@
   <title>About Vedant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Cormorant+Upright:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Cormorant+Upright:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="preload" as="image" href="assets/bust/head.webp">
   <link rel="preload" as="image" href="assets/bust/body.webp">
@@ -20,33 +20,107 @@
     <div class="tag">Portfolio · work in progress</div>
   </header>
 
-  <main class="hero">
-    <div class="stage" aria-label="Clay caricature of Vedant, grimacing">
-      <div class="rig">
-        <div class="shadow"></div>
-        <img class="layer body" src="assets/bust/body.webp" alt="" draggable="false">
-        <div class="layer head">
-          <img src="assets/bust/head.webp" alt="" draggable="false">
-          <div class="eye" data-eye="L">
-            <img class="iris" src="assets/bust/iris-L.png" alt="" draggable="false">
-            <img class="shade" src="assets/bust/eye-L-shade.png" alt="" draggable="false">
-          </div>
-          <div class="eye" data-eye="R">
-            <img class="iris" src="assets/bust/iris-R.png" alt="" draggable="false">
-            <img class="shade" src="assets/bust/eye-R-shade.png" alt="" draggable="false">
+  <!-- Fixed scene: the bust, moved by a scroll-driven "camera" -->
+  <div class="scene" aria-hidden="true">
+    <div class="camera">
+      <div class="stage">
+        <div class="rig">
+          <div class="shadow"></div>
+          <img class="layer body" src="assets/bust/body.webp" alt="" draggable="false">
+          <div class="layer head">
+            <img src="assets/bust/head.webp" alt="" draggable="false">
+            <div class="eye" data-eye="L">
+              <img class="iris" src="assets/bust/iris-L.png" alt="" draggable="false">
+              <img class="shade" src="assets/bust/eye-L-shade.png" alt="" draggable="false">
+            </div>
+            <div class="eye" data-eye="R">
+              <img class="iris" src="assets/bust/iris-R.png" alt="" draggable="false">
+              <img class="shade" src="assets/bust/eye-R-shade.png" alt="" draggable="false">
+            </div>
+            <!-- Sticker slots: real sticker art goes here later -->
+            <div class="stickers"></div>
           </div>
         </div>
       </div>
     </div>
+  </div>
 
-    <div class="fade" aria-hidden="true"></div>
-    <div class="intro">
-      <h1>About Vedant</h1>
-      <p>A short line about who I am goes here.</p>
-    </div>
-    <div class="scroll-hint">scroll</div>
+  <div class="scrim" aria-hidden="true"></div>
+
+  <main>
+    <!-- 1. Hero -->
+    <section class="panel hero" data-shot="hero">
+      <div class="intro">
+        <h1>About Vedant</h1>
+        <p>A short line about who I am goes here.</p>
+      </div>
+      <div class="scroll-hint">scroll</div>
+    </section>
+
+    <!-- 2. Résumé: the camera visits a sticker per entry -->
+    <section class="resume">
+      <h2 class="resume-title">Résumé</h2>
+      <article class="panel entry" data-shot="s1">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role / degree</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s2">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s3">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s4">
+        <div class="when">20XX — now</div>
+        <h3>What I'm doing now</h3>
+        <div class="role">Role</div>
+        <ul><li>What I'm working on</li></ul>
+      </article>
+    </section>
+
+    <!-- 3. Works -->
+    <section class="panel works" data-shot="works">
+      <div class="works-label">Works</div>
+      <div class="works-list">
+        <div class="works-kicker">01</div>
+        <h2>Category</h2>
+        <p class="works-sub">A line about this kind of work</p>
+        <ol>
+          <li><span>Project one</span><em>Client · year</em></li>
+          <li><span>Project two</span><em>Client · year</em></li>
+          <li><span>Project three</span><em>Client · year</em></li>
+          <li><span>Other works</span><em>→</em></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 4. Side projects -->
+    <section class="panel side" data-shot="side">
+      <div class="keep">keep scrolling</div>
+      <h2>Side Projects</h2>
+      <div class="cards">
+        <a class="card" href="#"><div class="thumb"></div><b>Side project</b><span>One-line description</span></a>
+        <a class="card" href="#"><div class="thumb"></div><b>Side project</b><span>One-line description</span></a>
+        <a class="card" href="#"><div class="thumb"></div><b>Side project</b><span>One-line description</span></a>
+      </div>
+    </section>
+
+    <!-- 5. Contact -->
+    <section class="panel contact" data-shot="contact">
+      <h2>Say hi</h2>
+      <p><a href="#">email</a> · <a href="https://github.com/vedantvaibhav">github</a> · <a href="#">linkedin</a></p>
+    </section>
   </main>
 
+  <script src="assets/bust/layout.js"></script>
   <script src="main.js"></script>
 </body>
 </html>

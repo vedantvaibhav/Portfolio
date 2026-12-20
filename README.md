@@ -1,22 +1,24 @@
 # Portfolio
 
-A portfolio site in the spirit of a claymation "About me" page. v1 is just the hero: a flat clay head of Vedant, cut from the approved character sheet.
+A portfolio in the spirit of a claymation-style "About me" page: a big stylized bust of Vedant whose eyes follow the cursor, and a scroll-driven camera that visits stickers on his face while the résumé scrolls by.
 
 ## Run it
 
-Any static server works, for example:
-
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Then open http://localhost:8000. Add `?smooth` to the URL to turn off the stop-motion jitter.
+Then open http://localhost:8000 (run it from this folder).
 
-## How the head works
+## How it works
 
-- `assets/bust/head.webp` and `body.webp` are the cut-out bust, split at the jaw so the head can move on its own.
-- The eye whites are painted in; `iris-*.png` sit in masked sockets (`eye-*-mask.png`) under a lid shadow (`eye-*-shade.png`) and follow the cursor.
-- `main.js` tilts the whole bust in 3D toward the pointer and redraws at 12 fps with a tiny random offset, for a stop-motion feel.
-- `tools/` holds the Python scripts that made the layers from the full-size character sheet. They expect the source images on disk; they are kept for reference.
+- **The bust** is one front-view render cut into layers (`assets/bust/`): `body.webp`, `head.webp` (split at the jaw so the head can tilt on its own), and per eye an iris sprite, a socket mask and a lid-shadow overlay. The eyes follow the pointer; the bust tilts gently toward it.
+- **The camera** (`main.js`) is driven by scroll. Each section has a `data-shot`; the shots (zoom, which point of the face, where it lands on screen) live in `tools/bust.json` and end up in `assets/bust/layout.js`.
+- **Sections:** hero → résumé (one sticker per entry, zoomed in) → works (dark panel slides in) → side projects → contact. All copy is placeholder.
+- **Stickers:** dashed "sticker N" slots mark where the sticker art will go (`slots` in `tools/bust.json`, as fractions of the bust image).
 
-Earlier explorations: `character-sheet/` (2D sheets) and `3d/` (the Sloosh 3D attempt, set aside).
+## Rebuilding the bust
+
+`tools/build_bust.py <render.jpg> <cutout.png> tools/bust.json assets/bust/` smooths the skin, paints in the eye whites, cuts out the irises, makes the earrings shinier and splits head/body. The render and its background-removed cut-out are not stored in the repo.
+
+Earlier explorations: `character-sheet/` (2D sheets), `3d/` (the Sloosh 3D attempt, set aside) and `previews/` (screen recordings).
