@@ -19,18 +19,22 @@ Then open http://localhost:8000 (run it from this folder). `npm run watch` rebui
 - **Frames** live in `assets/seq/<set>/NNN.webp`, cut out onto transparency. `bust` is the full bust turning 360°. An optional `close` set (a head close-up turntable) is used for the résumé shots and cross-fades with the bust; without it the bust is simply shown bigger.
 - **`assets/seq/manifest.json`** describes each set (frame count, size, and where the head sits in the frame, so two sets line up) and holds the **shots**. Each section's `data-shot` names one: `set`, `angle` (degrees he has turned), `headH` (head height as a share of the screen), `x`/`y` (where the head sits), plus `works`/`fade` and `mobile` overrides. The player eases between shots as their sections pass the middle of the screen.
 - With dense frames (36 or more) the cursor turns his head a little (`cursorDeg`). With few frames, neighbours cross-fade.
-- The current frames are **rendered in Blender** from the soft clay head (36 frames per turn, every 10°). `tools/blender_render.py` lights it (warm key, cool rim, soft sky), adds the eyeballs from `assets/head/scene.json` (they follow the camera up to 30°), and renders on transparency with Cycles:
+- The current frames are **sculpted and rendered in Blender** (36 frames per turn, every 10°), in two steps:
+
+  1. `tools/sculpt_head.py` takes the soft clay head (`assets/head/src/soft.glb.gz`) and sculpts it toward the character sheet. It wipes the generated eyes, eye bags, brows and mouth back to clean skin, then builds new ones: wide-open lids fitted over bigger eyeballs, chunky embossed brows, and a carved grimace filled with two rows of separate teeth (and gums). It also lengthens and loosens the T-shirt. Every measurement (eye position and size, brow curve, mouth shape, tooth widths, shirt length) is in `assets/head/sculpt.json`.
+  2. `tools/blender_render.py` lights the result (warm key, cool rim, soft sky, a catchlight for the eyes) and renders it on transparency with Cycles. The eyes follow the camera up to 20°.
 
 ```bash
 pip install bpy==5.3.1
-python3 tools/blender_render.py soft.glb renders --turn 36 --shot bust --size 1000 --samples 24
-python3 tools/blender_render.py soft.glb renders --turn 36 --shot close --size 1000 --samples 24
-python3 tools/blender_render.py soft.glb renders --stills        # a few test stills
+python3 tools/sculpt_head.py assets/head/src/soft.glb.gz head.blend
+python3 tools/blender_render.py head.blend renders --stills      # test stills (add --only front_close,bust_front)
+python3 tools/blender_render.py head.blend renders --turn 36 --shot bust --size 1100 --samples 24
+python3 tools/blender_render.py head.blend renders --turn 36 --shot close --size 1000 --samples 24
 python3 tools/build_seq.py bust renders/bust --frames 36 --size 1200
 python3 tools/build_seq.py close renders/close --frames 36 --size 1200 --fade-bottom 0.18
 ```
 
-  `soft.glb` is the full-resolution output of `tools/build_head.py` (before simplifying). The close-up is shot from the bust's distance with a longer lens, so the two sets line up exactly when they cross-fade. On a 4-core machine each turntable takes about 7 minutes.
+  The close-up is shot from the bust's distance with a longer lens, so the two sets line up exactly when they cross-fade. On a 4-core machine each turntable takes about 10 minutes. `previews/sculpt-vs-sheet.jpg` compares the result with the sheet.
 - Sora turntable videos can replace them instead (prompts in `character-sheet/v3/CHATGPT.md`):
 
 ```bash

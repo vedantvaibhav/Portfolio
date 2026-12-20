@@ -1,0 +1,132 @@
+{
+ "detail_box": {
+  "x": 0.2,
+  "z": [
+   0.4,
+   0.8
+  ],
+  "y": -0.07
+ },
+ "detail_cuts": 2,
+ "front_y": -0.05,
+ "wipe_smooth": 60,
+ "eyes": {
+  "x": 0.084,
+  "z": 0.648,
+  "yaw": 14,
+  "r": 0.065,
+  "lid": 0.0018,
+  "a": 0.045,
+  "b_up": 0.031,
+  "b_dn": 0.026,
+  "round": 2.05,
+  "tilt": 0,
+  "reach": 0.016,
+  "rim": 0.004,
+  "edge": 0.003,
+  "lash": 0.004,
+  "lash_color": "#2a1a14",
+  "crease": 0.016,
+  "iris": 0.0235,
+  "pupil": 0.0105,
+  "wipe": [
+   0.066,
+   0.062,
+   -0.006
+  ],
+  "y": -0.177,
+  "lower_shade": 0.12
+ },
+ "brows": {
+  "inner": [
+   0.024,
+   0.734
+  ],
+  "mid": [
+   0.09,
+   0.734
+  ],
+  "outer": [
+   0.145,
+   0.684
+  ],
+  "thick_inner": 0.016,
+  "thick_outer": 0.005,
+  "taper": 1.3,
+  "height": 0.0045,
+  "soft": 0.0035,
+  "old_box": {
+   "x": 0.165,
+   "z": [
+    0.695,
+    0.77
+   ],
+   "dark": 0.12
+  }
+ },
+ "mouth": {
+  "a": 0.083,
+  "z": 0.47,
+  "up": 0.042,
+  "down": 0.01,
+  "top_pow": 0.58,
+  "bot_pow": 0.4,
+  "wipe": 0.05,
+  "edge": 0.005,
+  "depth": 0.03,
+  "lip_up": 0.005,
+  "lip_down": 0.013,
+  "cavity_color": "#2a0f0d",
+  "wipe_top": 0.54,
+  "lip_up_color": "#9a5145",
+  "lip_down_color": "#c98478",
+  "lip_bulge_up": 0.001,
+  "lip_bulge_down": 0.003,
+  "teeth_back": 0.011,
+  "teeth": {
+   "upper": [
+    0.0255,
+    0.02,
+    0.0185,
+    0.017,
+    0.016
+   ],
+   "lower": [
+    0.015,
+    0.015,
+    0.015,
+    0.0145,
+    0.014,
+    0.013
+   ],
+   "upper_edge": [
+    0.008,
+    0.019
+   ],
+   "thick": 0.013,
+   "round": 0.5,
+   "taper": 0.12,
+   "fill": 1.08,
+   "tuck": 0.008,
+   "gum": 0.004,
+   "overlap": 0.003,
+   "lower_back": 0.004
+  },
+  "lip_strength": 0.9
+ },
+ "shirt": {
+  "from_z": 0.2,
+  "stretch": 1.5,
+  "flare": 0.08,
+  "loose": 0.05,
+  "collar_z": 0.3,
+  "flat_bottom": 0.012
+ },
+ "blush": 0.3,
+ "hairline": {
+  "from_z": 0.68,
+  "lo": 0.3,
+  "hi": 0.62
+ },
+ "skin_blend": 150
+}

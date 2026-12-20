@@ -20,6 +20,8 @@ ap.add_argument('--turn', type=int, default=0, help='frames for a 360 turntable 
 ap.add_argument('--size', type=int, default=900)
 ap.add_argument('--samples', type=int, default=48)
 ap.add_argument('--stills', action='store_true')
+ap.add_argument('--only', default='', help='comma-separated still names to render')
+ap.add_argument('--eye-limit', type=float, default=20, help='how far (degrees) the eyes follow the camera')
 ap.add_argument('--shot', default='bust', choices=['bust', 'close'], help='framing of the turntable')
 ap.add_argument('--subsurf', type=int, default=1)
 ap.add_argument('--look', default='AgX - Medium High Contrast')
@@ -35,12 +37,15 @@ def hexc(h, alpha=1.0):
 def three(v):  # three.js (y up, face toward +z) -> Blender (z up, face toward -y)
     return Vector((v[0], -v[2], v[1]))
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+# ---- head: a sculpted .blend (tools/sculpt_head.py) or the plain soft .glb ----
+if a.head.endswith('.blend'):
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(a.head))
+    head = bpy.data.objects['head']
+else:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=a.head)
+    head = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 sc = bpy.context.scene
-
-# ---- head ----
-bpy.ops.import_scene.gltf(filepath=a.head)
-head = next(o for o in bpy.context.scene.objects if o.type == 'MESH')
 for p in head.data.polygons: p.use_smooth = True
 if a.subsurf:
     m = head.modifiers.new('subsurf', 'SUBSURF'); m.levels = m.render_levels = a.subsurf
@@ -85,11 +90,14 @@ ent.links.new(nrm.outputs['Vector'], sep.inputs[0])
 ent.links.new(sep.outputs['Z'], ramp.inputs['Fac'])     # z = cos(angle from the gaze)
 cr = ramp.color_ramp; cr.interpolation = 'EASE'
 # big cartoon irises like the character sheet: dark rim, amber toward the pupil
-iris_a, pupil_a = math.radians(33), math.radians(13)
+sculpted = [bpy.data.objects.get(k) for k in ('eye_R', 'eye_L')]
+sculpted = [o for o in sculpted if o]
+iris_a = math.radians(sculpted[0]['iris_deg'] if sculpted else 33)
+pupil_a = math.radians(sculpted[0]['pupil_deg'] if sculpted else 13)
 ci, cp = math.cos(iris_a), math.cos(pupil_a)
 stops = [(0.0, iris['sclera']), (ci - 0.015, iris['sclera']),
-         (ci, iris['irisDark']), (ci + 0.025, iris['iris']),
-         (cp - 0.02, '#8a5226'), (cp, '#0b0604'), (1.0, '#0b0604')]
+         (ci, iris['irisDark']), (ci + 0.3 * (cp - ci), iris['iris']),
+         (cp - 0.12 * (cp - ci), '#8a5226'), (cp, '#0b0604'), (1.0, '#0b0604')]
 cr.elements[0].position, cr.elements[0].color = stops[0][0], hexc(stops[0][1])
 cr.elements[1].position, cr.elements[1].color = stops[-1][0], hexc(stops[-1][1])
 for pos, c in stops[1:-1]:
@@ -99,16 +107,46 @@ ebsdf.inputs['Roughness'].default_value = 0.35
 ebsdf.inputs['Coat Weight'].default_value = 1.0
 ebsdf.inputs['Coat Roughness'].default_value = 0.03
 
-look = bpy.data.objects.new('look', None); sc.collection.objects.link(look); look.parent = rig
-eye_objs = []
-for s in eyes_cfg['spheres']:
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=s['r'] * eyes_cfg.get('scale', 1))
-    e = bpy.context.object; e.location = three(s['c']); e.parent = rig
-    for p in e.data.polygons: p.use_smooth = True
-    e.data.materials.append(emat)
-    t = e.constraints.new('TRACK_TO'); t.target = look; t.track_axis = 'TRACK_Z'; t.up_axis = 'UP_Y'
-    eye_objs.append(e)
-eye_mid = sum((three(s['c']) for s in eyes_cfg['spheres']), Vector()) / len(eye_objs)
+eye_objs = list(sculpted)
+if not eye_objs:
+    for s in eyes_cfg['spheres']:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=s['r'] * eyes_cfg.get('scale', 1))
+        e = bpy.context.object; e.location = three(s['c'])
+        for p in e.data.polygons: p.use_smooth = True
+        eye_objs.append(e)
+for e in eye_objs:
+    e.parent = rig
+    e.data.materials.clear(); e.data.materials.append(emat)
+    # each eye has its own target: at rest it looks out through the middle of its
+    # opening (`rest`, set by the sculpt), and both turn together to follow the camera
+    tg = bpy.data.objects.new('look_' + e.name, None); sc.collection.objects.link(tg); tg.parent = rig
+    t = e.constraints.new('TRACK_TO'); t.target = tg; t.track_axis = 'TRACK_Z'; t.up_axis = 'UP_Y'
+    e['_target'] = tg.name
+eye_mid = sum((e.location for e in eye_objs), Vector()) / len(eye_objs)
+
+# ---- teeth (sculpted heads only) ----
+teeth = bpy.data.objects.get('teeth')
+if teeth:
+    tmat, tb, _ = principled('teeth')
+    tb.inputs['Base Color'].default_value = hexc('#f1eadc')
+    tb.inputs['Roughness'].default_value = 0.3
+    tb.inputs['Subsurface Weight'].default_value = 0.3
+    tb.inputs['Subsurface Radius'].default_value = (1.0, 0.8, 0.6)
+    tb.inputs['Subsurface Scale'].default_value = 0.006
+    tb.inputs['Coat Weight'].default_value = 0.4
+    tb.inputs['Coat Roughness'].default_value = 0.15
+    teeth.data.materials.clear(); teeth.data.materials.append(tmat)
+    teeth.parent = rig
+gums = bpy.data.objects.get('gums')
+if gums:
+    gmat, gb, _ = principled('gums')
+    gb.inputs['Base Color'].default_value = hexc('#a8504c')
+    gb.inputs['Roughness'].default_value = 0.4
+    gb.inputs['Subsurface Weight'].default_value = 0.2
+    gb.inputs['Subsurface Radius'].default_value = (1.0, 0.4, 0.3)
+    gb.inputs['Subsurface Scale'].default_value = 0.006
+    gums.data.materials.clear(); gums.data.materials.append(gmat)
+    gums.parent = rig
 
 # ---- lights (warm key, cool rim/fill, soft sky) ----
 def sun(name, color, strength, direction_from, angle):
@@ -119,6 +157,18 @@ def sun(name, color, strength, direction_from, angle):
 sun('key', '#ffd9c6', 3.6, three([5, 8, 5]), 12)
 sun('fill', '#9fc6ff', 2.2, three([-5, 4, -4]), 20)
 sun('front', '#fff4ec', 0.9, three([-2, 1, 6]), 40)
+# a catchlight for the eyes: a bright disc up to our right that only shows in reflections
+cl = bpy.data.meshes.new('catch'); clo = bpy.data.objects.new('catch', cl); sc.collection.objects.link(clo)
+import bmesh as _bm
+b = _bm.new(); _bm.ops.create_circle(b, cap_ends=True, segments=48, radius=0.55); b.to_mesh(cl); b.free()
+clo.location = three([1.6, 2.2, 4.0]); clo.rotation_euler = (Vector((0, 0, 0.66)) - clo.location).to_track_quat('Z', 'Y').to_euler()
+cm = bpy.data.materials.new('catch'); cm.use_nodes = True
+cn = cm.node_tree.nodes; cn.clear()
+em = cn.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 14
+co_ = cn.new('ShaderNodeOutputMaterial'); cm.node_tree.links.new(em.outputs[0], co_.inputs['Surface'])
+cl.materials.append(cm)
+for k in ('visible_camera', 'visible_diffuse', 'visible_transmission', 'visible_volume_scatter', 'visible_shadow'):
+    setattr(clo, k, False)
 world = bpy.data.worlds.new('world'); sc.world = world; world.use_nodes = True
 wn = world.node_tree.nodes; bg = wn['Background']
 grad_tc = wn.new('ShaderNodeTexCoord'); gsep = wn.new('ShaderNodeSeparateXYZ'); gramp = wn.new('ShaderNodeValToRGB')
@@ -158,12 +208,17 @@ def set_turn(deg):
     """turn the head `deg` to his left (as seen by us: towards our right), eyes on the camera within limits"""
     rig.rotation_euler = (0, 0, math.radians(-deg))
     bpy.context.view_layer.update()
-    # where the camera is, in the head's own frame; the eyes follow it up to 30 degrees
+    # where the camera is, in the head's own frame; the eyes follow it up to --eye-limit
     local = rig.matrix_world.inverted() @ cam.location
     d = local - eye_mid
-    yaw = math.atan2(d.x, -d.y); lim = math.radians(30)
+    yaw = math.atan2(d.x, -d.y); lim = math.radians(a.eye_limit)
     yaw = max(-lim, min(lim, yaw))
-    look.location = eye_mid + Vector((math.sin(yaw), -math.cos(yaw), d.z / max(0.3, d.length) * 0.6)) * 3
+    pitch = math.atan2(d.z, max(0.3, math.hypot(d.x, d.y))) * 0.6
+    for e in eye_objs:
+        rest = Vector(e['rest']) if 'rest' in e.keys() else Vector((0, -1, 0))
+        g = Matrix.Rotation(-yaw, 3, 'Z') @ rest
+        g.z += math.tan(pitch)
+        bpy.data.objects[e['_target']].location = e.location + g.normalized() * 3
 
 def render(path):
     sc.render.filepath = path
@@ -176,18 +231,20 @@ zmin, zmax = min(v.z for v in bb), max(v.z for v in bb)
 bust_c = Vector((0, 0, (zmin + zmax) / 2))
 face_c = Vector((0, 0, eye_mid.z + 0.01))
 CLOSE = 1.75   # camera distance for head close-ups (85 mm)
+BUST = max(3.2, (zmax - zmin) * 1.06 / 2 / math.tan(math.atan(18 / 85)))   # far enough to fit the whole bust
 
 if a.stills:
     for name, deg, tgt, dist, lens in [('front_close', 0, face_c, CLOSE, 85), ('34_close', 35, face_c, CLOSE, 85),
-                                       ('bust_front', 0, bust_c, 3.2, 85), ('profile_close', 90, face_c, CLOSE, 85),
-                                       ('back_bust', 180, bust_c, 3.2, 85)]:
+                                       ('bust_front', 0, bust_c, BUST, 85), ('profile_close', 90, face_c, CLOSE, 85),
+                                       ('bust_34', 35, bust_c, BUST, 85), ('back_bust', 180, bust_c, BUST, 85)]:
+        if a.only and name not in a.only.split(','): continue
         frame_cam(tgt, dist, lens)
         set_turn(deg)
         render(os.path.join(a.out, name + '.png'))
 
 if a.turn:
-    if a.shot == 'bust': frame_cam(bust_c, 3.2, 85, w=int(a.size * 0.75), h=a.size)
-    else: frame_cam(face_c, 3.2, 85 * 3.2 / CLOSE)   # same distance as the bust, so the two sets line up when they cross-fade
+    if a.shot == 'bust': frame_cam(bust_c, BUST, 85, w=int(a.size * 0.75), h=a.size)
+    else: frame_cam(face_c, BUST, 85 * BUST / CLOSE)   # same distance as the bust, so the two sets line up when they cross-fade
     d = os.path.join(a.out, a.shot); os.makedirs(d, exist_ok=True)
     for i in range(a.turn):
         set_turn(360 * i / a.turn)
