@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --format=esm --target=es2022 --outfile=assets/app.js",
-    "watch": "esbuild src/app.js --bundle --format=esm --target=es2022 --sourcemap --outfile=assets/app.js --watch",
+    "build": "esbuild src/app.js src/seq.js --bundle --minify --format=esm --target=es2022 --outdir=assets",
+    "watch": "esbuild src/app.js src/seq.js --bundle --format=esm --target=es2022 --sourcemap --outdir=assets --watch",
     "serve": "python3 -m http.server 8000 --bind 127.0.0.1"
   },
   "dependencies": {

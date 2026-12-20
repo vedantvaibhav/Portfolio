@@ -1,0 +1,103 @@
+{
+ "sets": {
+  "bust": {
+   "count": 8,
+   "turn": 360.0,
+   "mirror": false,
+   "w": 850,
+   "h": 1400,
+   "head": {
+    "cx": 0.5005,
+    "top": 0.028,
+    "neck": 0.5653
+   }
+  }
+ },
+ "cursorDeg": 10,
+ "shots": {
+  "default": {
+   "set": "bust",
+   "angle": 0,
+   "headH": 0.34,
+   "x": 0.5,
+   "y": 0.42,
+   "fade": 0,
+   "works": 0
+  },
+  "hero": {
+   "headH": 0.4,
+   "y": 0.4,
+   "mobile": {
+    "headH": 0.3,
+    "y": 0.46
+   }
+  },
+  "s1": {
+   "set": "close",
+   "angle": 45,
+   "headH": 0.78,
+   "x": 0.33,
+   "y": 0.52,
+   "mobile": {
+    "headH": 0.5,
+    "y": 0.34
+   }
+  },
+  "s2": {
+   "set": "close",
+   "angle": 0,
+   "headH": 0.9,
+   "x": 0.33,
+   "y": 0.62,
+   "mobile": {
+    "headH": 0.56,
+    "y": 0.38
+   }
+  },
+  "s3": {
+   "set": "close",
+   "angle": -45,
+   "headH": 0.8,
+   "x": 0.33,
+   "y": 0.52,
+   "mobile": {
+    "headH": 0.5,
+    "y": 0.34
+   }
+  },
+  "s4": {
+   "set": "close",
+   "angle": -90,
+   "headH": 0.74,
+   "x": 0.33,
+   "y": 0.5,
+   "mobile": {
+    "headH": 0.48,
+    "y": 0.34
+   }
+  },
+  "works": {
+   "angle": -180,
+   "headH": 0.42,
+   "x": 0.3,
+   "y": 0.45,
+   "works": 1,
+   "mobile": {
+    "headH": 0.3,
+    "y": 0.3
+   }
+  },
+  "side": {
+   "angle": -200,
+   "headH": 0.3,
+   "y": 0.4,
+   "fade": 1
+  },
+  "contact": {
+   "angle": -200,
+   "headH": 0.3,
+   "y": 0.4,
+   "fade": 1
+  }
+ }
+}

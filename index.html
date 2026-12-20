@@ -19,9 +19,10 @@
     <div class="tag">Portfolio · work in progress</div>
   </header>
 
-  <!-- The 3D head (three.js). The poster shows until it has loaded. -->
+  <!-- The character: turntable frames scrubbed by scroll (assets/seq.js).
+       ?3d swaps in the three.js head, with this poster while it loads. -->
   <img class="poster" src="assets/head/poster.webp" alt="" aria-hidden="true">
-  <canvas id="gl" aria-label="3D caricature of Vedant, grimacing"></canvas>
+  <canvas id="gl" aria-label="Caricature of Vedant, grimacing"></canvas>
   <div class="loading" aria-hidden="true">sculpting…</div>
 
   <div class="scrim" aria-hidden="true"></div>
@@ -99,6 +100,6 @@
     </section>
   </main>
 
-  <script type="module" src="assets/app.js"></script>
+  <script type="module" src="assets/seq.js"></script>
 </body>
 </html>

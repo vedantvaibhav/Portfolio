@@ -1,6 +1,8 @@
 # Portfolio
 
-An "About me" page built around a 3D caricature bust of Vedant. The eyes follow the cursor and make eye contact when it rests in the middle. As you scroll, the camera orbits the head: it visits stickers stamped on the face while the résumé scrolls by, then swings round to the back of the head for Works.
+An "About me" page built around a caricature bust of Vedant. As you scroll, he turns: a full bust in the hero, close-ups of the face while the résumé scrolls by, then the back of his head for Works.
+
+The page now plays an **image sequence**: pre-rendered turntable frames of the character, scrubbed by scroll (`src/seq.js`). The earlier real-time 3D head is still there at `?3d` (see "The 3D head" below).
 
 ## Run it
 
@@ -10,9 +12,23 @@ npm run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Then open http://localhost:8000 (run it from this folder). `npm run watch` rebuilds `assets/app.js` as you edit `src/`.
+Then open http://localhost:8000 (run it from this folder). `npm run watch` rebuilds `assets/seq.js` and `assets/app.js` as you edit `src/`.
 
-## How it works
+## The image sequence
+
+- **Frames** live in `assets/seq/<set>/NNN.webp`, cut out onto transparency. `bust` is the full bust turning 360°. An optional `close` set (a head close-up turntable) is used for the résumé shots and cross-fades with the bust; without it the bust is simply shown bigger.
+- **`assets/seq/manifest.json`** describes each set (frame count, size, and where the head sits in the frame, so two sets line up) and holds the **shots**. Each section's `data-shot` names one: `set`, `angle` (degrees he has turned), `headH` (head height as a share of the screen), `x`/`y` (where the head sits), plus `works`/`fade` and `mobile` overrides. The player eases between shots as their sections pass the middle of the screen.
+- With dense frames (36 or more) the cursor turns his head a little (`cursorDeg`). With few frames, neighbours cross-fade.
+- The current frames are a **stand-in**: the 8 views of `character-sheet/v3/turnaround.jpg`. Sora turntable videos replace them (prompts in `character-sheet/v3/CHATGPT.md`):
+
+```bash
+python3 tools/build_seq.py bust character-sheet/v3/chatgpt/bust.mp4 --frames 72
+python3 tools/build_seq.py close character-sheet/v3/chatgpt/close.mp4 --frames 72
+```
+
+`build_seq.py` takes a video or a folder of images, picks evenly spaced frames, removes the background (rembg, `isnet-general-use`), crops every frame with one box so the turn doesn't jump, finds the head, and updates the manifest (the shots are kept). Use `--turn 180` for a half turn (the other half is mirrored). Needs `rembg scipy pillow numpy` and ffmpeg.
+
+## The 3D head (`?3d`)
 
 - **The head** (`assets/head/head.glb`, about 390 KB, 100k triangles) was generated from a four-view turnaround of the approved character with Hunyuan 3D. `tools/build_head.py` then softened it into simple clay shapes:
   - the colour moved from the detailed texture onto the surface and was blurred;
