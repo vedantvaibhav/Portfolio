@@ -32,71 +32,18 @@ a { color: inherit; }
 }
 .top .tag { text-transform: uppercase; letter-spacing: .32em; font-size: 10px; opacity: .85; }
 
-/* ---------- The scene (fixed) ---------- */
-.scene { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.camera { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
-.stage {
-  --h: min(100vh, 190vw);
-  position: absolute; left: 50%; top: 6vh;
-  height: var(--h);
-  aspect-ratio: var(--bust-ratio, 1205 / 2240);
-  transform: translateX(-50%);
-  perspective: 1800px;
+/* ---------- The 3D scene (fixed) ---------- */
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; display: block; pointer-events: none; }
+.poster {
+  position: fixed; left: 50%; top: 6vh; height: 100vh; transform: translateX(-50%);
+  z-index: 0; opacity: .9; transition: opacity .6s ease; pointer-events: none;
 }
-.rig, .layer, .layer > img, .shadow { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rig { transform-style: preserve-3d; will-change: transform; }
-.layer > img, img.layer { display: block; user-select: none; -webkit-user-drag: none; }
-/* soften where the shirt meets the edges of the picture */
-img.body {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 88%, transparent 100%);
-  mask-composite: intersect;
+body.ready .poster { opacity: 0; }
+.loading {
+  position: fixed; right: 28px; bottom: 22px; z-index: 30; font-size: 12px; letter-spacing: .3em;
+  text-transform: uppercase; opacity: .7; transition: opacity .4s ease;
 }
-.head { transform-style: preserve-3d; will-change: transform; }
-.shadow {
-  inset: auto; left: 18%; width: 64%; top: 6%; height: 64%;
-  background: radial-gradient(closest-side, rgba(45, 58, 36, .28), rgba(45, 58, 36, 0));
-  filter: blur(18px);
-  transform: translate3d(14px, 26px, -60px);
-}
-.eye {
-  position: absolute; overflow: hidden;
-  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-}
-.eye .iris { position: absolute; will-change: transform; }
-.eye .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
-
-/* Earring glint */
-.glint {
-  position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0);
-  background:
-    radial-gradient(circle, #fff 0 12%, rgba(255,255,255,0) 40%),
-    linear-gradient(90deg, rgba(255,255,255,0) 44%, #fff 50%, rgba(255,255,255,0) 56%),
-    linear-gradient(0deg, rgba(255,255,255,0) 44%, #fff 50%, rgba(255,255,255,0) 56%);
-  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
-  mix-blend-mode: screen; pointer-events: none;
-  animation: glint 4.2s ease-in-out infinite;
-}
-@keyframes glint {
-  0%, 82%, 100% { transform: translate(-50%, -50%) scale(0) rotate(0deg); opacity: 0; }
-  88% { transform: translate(-50%, -50%) scale(1) rotate(45deg); opacity: 1; }
-  94% { transform: translate(-50%, -50%) scale(.2) rotate(90deg); opacity: 0; }
-}
-
-/* Sticker slots (placeholders until the real stickers exist) */
-.stickers { position: absolute; inset: 0; }
-.slot {
-  position: absolute; transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(.6);
-  border: 2px dashed rgba(255, 255, 255, .85); border-radius: 18px;
-  background: rgba(255, 255, 255, .18);
-  display: grid; place-items: center;
-  font: 500 clamp(8px, .9vw, 12px)/1.1 Inter, system-ui, sans-serif; color: #fff;
-  letter-spacing: .04em; text-align: center;
-  opacity: 0; transition: opacity .5s ease, transform .5s cubic-bezier(.3, 1.6, .5, 1);
-}
-.slot.on { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r, 0deg)) scale(1); }
+body.ready .loading { opacity: 0; }
 
 /* ---------- Scrolling content ---------- */
 main { position: relative; z-index: 2; }
@@ -215,6 +162,4 @@ body.in-resume .scrim { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .slot { transition: none; }
-  .glint { animation: none; }
 }

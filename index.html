@@ -8,8 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Cormorant+Upright:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <link rel="preload" as="image" href="assets/bust/head.webp">
-  <link rel="preload" as="image" href="assets/bust/body.webp">
+  <link rel="modulepreload" href="assets/app.js">
 </head>
 <body>
   <canvas class="specks" aria-hidden="true"></canvas>
@@ -20,30 +19,10 @@
     <div class="tag">Portfolio · work in progress</div>
   </header>
 
-  <!-- Fixed scene: the bust, moved by a scroll-driven "camera" -->
-  <div class="scene" aria-hidden="true">
-    <div class="camera">
-      <div class="stage">
-        <div class="rig">
-          <div class="shadow"></div>
-          <img class="layer body" src="assets/bust/body.webp" alt="" draggable="false">
-          <div class="layer head">
-            <img src="assets/bust/head.webp" alt="" draggable="false">
-            <div class="eye" data-eye="L">
-              <img class="iris" src="assets/bust/iris-L.png" alt="" draggable="false">
-              <img class="shade" src="assets/bust/eye-L-shade.png" alt="" draggable="false">
-            </div>
-            <div class="eye" data-eye="R">
-              <img class="iris" src="assets/bust/iris-R.png" alt="" draggable="false">
-              <img class="shade" src="assets/bust/eye-R-shade.png" alt="" draggable="false">
-            </div>
-            <!-- Sticker slots: real sticker art goes here later -->
-            <div class="stickers"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- The 3D head (three.js). The poster shows until it has loaded. -->
+  <img class="poster" src="assets/head/poster.webp" alt="" aria-hidden="true">
+  <canvas id="gl" aria-label="3D caricature of Vedant, grimacing"></canvas>
+  <div class="loading" aria-hidden="true">sculpting…</div>
 
   <div class="scrim" aria-hidden="true"></div>
 
@@ -120,7 +99,6 @@
     </section>
   </main>
 
-  <script src="assets/bust/layout.js"></script>
-  <script src="main.js"></script>
+  <script type="module" src="assets/app.js"></script>
 </body>
 </html>
