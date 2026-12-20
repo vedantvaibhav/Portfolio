@@ -14,10 +14,13 @@ Then open http://localhost:8000 (run it from this folder). `npm run watch` rebui
 
 ## How it works
 
-- **The head** (`assets/head/head.glb`, about 2.7 MB, 27k triangles) was generated from a four-view turnaround of the approved character with Hunyuan 3D. It was then remeshed for the web with Tripo.
-- **The scene** (`src/app.js`, three.js) loads the model, lights it, and adds:
+- **The head** (`assets/head/head.glb`, about 390 KB, 100k triangles) was generated from a four-view turnaround of the approved character with Hunyuan 3D. `tools/build_head.py` then softened it into simple clay shapes:
+  - the colour moved from the detailed texture onto the surface and was blurred;
+  - the wrinkles, eye bags and hair grooves were smoothed away;
+  - it was compressed with meshopt.
+- **The scene** (`src/app.js`, three.js) lights the head with a warm key light (with soft self-shadow), a cool fill and a hemisphere light. It adds:
   - **Eyeballs** (`src/eye.js`). Each one is a sphere with an iris painted at its front, turned with `lookAt` toward the viewer and offset by the cursor.
-  - **A row of teeth** behind the mouth, so the generator's gaps read as clenched teeth.
+  - **Wind.** A small vertex-shader sway on the hair and shirt.
   - **Stickers.** These are decals projected onto the skin (`src/sticker.js` draws placeholder art).
 - **The camera** follows the scroll. Each section has a `data-shot`. The shots live in `assets/head/scene.json`:
   - the orbit angle (yaw/pitch) and distance;
@@ -30,13 +33,19 @@ Then open http://localhost:8000 (run it from this folder). `npm run watch` rebui
 
 ## Rebuilding the head
 
-`python3 tools/prep_head.py tools/head_src.glb assets/head/head.glb` takes the remeshed model and:
+```bash
+tools/build_head.sh raw.glb
+```
 
-- finds the painted eyes, fits an eyeball sphere to each, sinks the painted eye surface behind it and darkens it into a socket;
-- patches tooth gaps in the texture;
-- prints the eye spheres and the teeth arc to paste into `scene.json`.
+`raw.glb` is the generator's output, which is not stored in the repo. The script:
 
-Needs `numpy pygltflib pillow opencv-python`.
+- runs `tools/build_head.py`, which welds, softens, fits the eyeballs and paints the eye openings white;
+- simplifies the result with gltf-transform (`RATIO`, default 0.2);
+- compresses it with meshopt into `assets/head/head.glb`.
+
+`build_head.py` prints the eye spheres and colours to paste into `scene.json`. Its optional arguments set how much the skin, hair and shirt melt (defaults 120, 200, 300).
+
+Needs `numpy scipy trimesh pygltflib pillow` and Node (for `npx @gltf-transform/cli`).
 
 ## Debugging
 

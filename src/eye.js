@@ -2,13 +2,15 @@ import * as THREE from 'three';
 
 // A cartoon eyeball: white sphere with an iris painted around its +Z pole,
 // so `eye.lookAt(point)` aims the pupil at the point.
-export function makeEyeMaterial({ iris = '#7a4a22', irisDark = '#3b200c', size = 0.42, pupil = 0.17 } = {}) {
+export function makeEyeMaterial({ iris = '#7a4a22', irisDark = '#3b200c', sclera = '#f7f3ee', size = 0.42, pupil = 0.17 } = {}) {
   const W = 512, H = 256;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   const img = ctx.createImageData(W, H);
-  const ci = new THREE.Color(iris), cd = new THREE.Color(irisDark);
+  // canvas pixels are sRGB: take the colours' sRGB components
+  const srgb = (h) => new THREE.Color(h).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
+  const ci = srgb(iris), cd = srgb(irisDark), cs = srgb(sclera);
   for (let y = 0; y < H; y++) {
     const theta = (y + 0.5) / H * Math.PI;              // 0 at top
     for (let x = 0; x < W; x++) {
@@ -17,7 +19,7 @@ export function makeEyeMaterial({ iris = '#7a4a22', irisDark = '#3b200c', size =
       const dx = -Math.cos(phi) * Math.sin(theta);
       const dz = Math.sin(phi) * Math.sin(theta);
       const a = Math.acos(Math.max(-1, Math.min(1, dz)));   // angle from +Z
-      let r = 0.97, g = 0.955, b = 0.93;                      // sclera
+      let r = cs.r, g = cs.g, b = cs.b;                       // sclera
       // soft pink toward the back
       const back = Math.max(0, (a - 1.2) / 1.9);
       r -= back * 0.05; g -= back * 0.12; b -= back * 0.1;
@@ -45,6 +47,6 @@ export function makeEyeMaterial({ iris = '#7a4a22', irisDark = '#3b200c', size =
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return new THREE.MeshPhysicalMaterial({
-    map: tex, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.1,
+    map: tex, roughness: 0.45, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1,
   });
 }

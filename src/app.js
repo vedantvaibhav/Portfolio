@@ -2,6 +2,7 @@
 // that follow the cursor, and stickers stuck onto the face as you scroll.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { makeEyeMaterial } from './eye.js';
@@ -27,26 +28,35 @@ try {
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.75;
+scene.environmentIntensity = 0.55;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
 
-// soft studio light: warm key from front-left, cool fill, a rim from behind
-const key = new THREE.DirectionalLight(0xfff1e2, 2.2); key.position.set(-1.2, 1.6, 2.2); scene.add(key);
-const fill = new THREE.DirectionalLight(0xdfe9ff, 0.8); fill.position.set(1.6, 0.4, 1.2); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(0, 1.5, -2.5); scene.add(rim);
-scene.add(new THREE.HemisphereLight(0xf4f1ea, 0x6b7a5a, 0.5));
+// the same rig as the reference: warm key from above-front-right (with soft
+// self-shadow), cool fill from behind-left, white/grey hemisphere
+const key = new THREE.DirectionalLight(0xffd9c6, 2.35);
+key.position.set(5, 8, 5).normalize().multiplyScalar(3).add(new THREE.Vector3(0, 0.55, 0));
+key.target.position.set(0, 0.55, 0);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -0.7, right: 0.7, top: 0.7, bottom: -0.7, near: 0.5, far: 6 });
+key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004; key.shadow.radius = 4;
+scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0x9fc6ff, 2.25); fill.position.set(-5, 4, -4); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 1.15));
 
 const head = new THREE.Group();
 scene.add(head);
 
 const cfg = await (await fetch('assets/head/scene.json')).json();
-const gltf = await new GLTFLoader().loadAsync(cfg.model);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(cfg.model);
 const model = gltf.scene;
 
 // normalise: 1 unit tall, standing on y=0, centred, face toward +Z
@@ -63,18 +73,53 @@ model.position.sub(new THREE.Vector3(c.x, box.min.y, c.z));
 head.add(model);
 head.updateMatrixWorld(true);
 
+// soft clay: vertex colours, matte, smooth normals; hair and shirt sway a
+// little in a breeze (same idea as the reference's vertex shader)
+const wind = { uTime: { value: 0 } };
+const WIND = cfg.wind || { freq: 3.2, amp: 0.0045, hairFrom: 0.8, hairFull: 0.97, shirtFrom: 0.3, shirtFull: 0.18 };
 let skin;
-model.traverse((o) => {
-  if (!o.isMesh) return;
+model.updateMatrixWorld(true);
+const meshes = [];
+model.traverse((o) => o.isMesh && meshes.push(o));
+meshes.forEach((o) => {
   skin = skin || o;
-  const m = o.material;
-  m.roughness = cfg.material?.roughness ?? 0.62;
-  m.metalness = 0;
-  m.envMapIntensity = 0.7;
-  if (m.map) m.map.anisotropy = 8;
-  if (cfg.material?.tint) m.color = new THREE.Color(cfg.material.tint);
-  m.needsUpdate = true;
+  // dequantise (meshopt stores positions as normalised ints with a node scale)
+  // and bake the mesh's transform, so shaders see plain model-space positions
+  for (const [name, a] of Object.entries(o.geometry.attributes)) {
+    if (!(a.array instanceof Float32Array) && name !== 'color') {
+      const f = new Float32Array(a.count * a.itemSize);
+      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) f[i * a.itemSize + k] = a.getComponent(i, k);
+      o.geometry.setAttribute(name, new THREE.BufferAttribute(f, a.itemSize));
+    }
+  }
+  const rel = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(o.matrixWorld);
+  o.geometry.applyMatrix4(rel);
+  o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+  if (o.parent !== model) { o.removeFromParent(); model.add(o); }
+  if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+  const m = new THREE.MeshStandardMaterial({
+    vertexColors: !!o.geometry.attributes.color,
+    map: o.material.map || null,
+    roughness: cfg.material?.roughness ?? 0.7,
+    metalness: 0,
+    envMapIntensity: cfg.material?.env ?? 1,
+  });
+  if (!reduced) m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, wind);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float cloth = clamp((${WIND.shirtFrom.toFixed(3)} - position.y) / ${(WIND.shirtFrom - WIND.shirtFull).toFixed(3)}, 0.0, 1.0);
+        float hair = clamp((position.y - ${WIND.hairFrom.toFixed(3)}) / ${(WIND.hairFull - WIND.hairFrom).toFixed(3)}, 0.0, 1.0);
+        float wt = uTime * ${WIND.freq.toFixed(2)};
+        float flutter = sin(position.y * 9.5 + wt) * 0.6 + sin(position.y * 21.0 + position.x * 6.0 + wt * 1.7) * 0.3 + sin(position.z * 13.0 + wt * 0.8) * 0.2;
+        transformed += normalize(vec3(1.0, 0.2, 0.5)) * flutter * (cloth + hair) * ${WIND.amp.toFixed(4)};`);
+  };
+  o.material = m;
+  o.castShadow = o.receiveShadow = true;
 });
+
+model.updateMatrixWorld(true); // the meshes were re-based above
 
 // ---- raycast helpers on the head mesh ----
 const ray = new THREE.Raycaster();
@@ -106,34 +151,9 @@ const eyeSpecs = cfg.eyes.spheres || [-1, 1].map((side) => {
 for (const spec of eyeSpecs) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(spec.r * (cfg.eyes.scale ?? 1), 48, 32), eyeMat);
   m.position.fromArray(spec.c);
+  m.receiveShadow = true;
   head.add(m);
   eyes.push(m);
-}
-
-// ---- teeth: a curved row behind the mouth so gaps in the mesh read as clenched teeth ----
-if (cfg.teeth) {
-  const t = cfg.teeth;
-  const geo = new THREE.CylinderGeometry(1, 0.96, t.h, 64, 1, true, -t.arc / 2, t.arc);
-  // faint seams between teeth, darker toward the back of the arc
-  const tc = document.createElement('canvas'); tc.width = 1024; tc.height = 64;
-  const tx = tc.getContext('2d');
-  const grad = tx.createLinearGradient(0, 0, 1024, 0);
-  grad.addColorStop(0, '#9a8f84'); grad.addColorStop(0.3, '#f4efe6'); grad.addColorStop(0.7, '#f4efe6'); grad.addColorStop(1, '#9a8f84');
-  tx.fillStyle = grad; tx.fillRect(0, 0, 1024, 64);
-  const n = t.teethCount || 16;
-  for (let i = 1; i < n; i++) {
-    const x = (i / n) * 1024;
-    const g2 = tx.createLinearGradient(x - 6, 0, x + 6, 0);
-    g2.addColorStop(0, 'rgba(150,130,115,0)'); g2.addColorStop(0.5, 'rgba(150,130,115,.28)'); g2.addColorStop(1, 'rgba(150,130,115,0)');
-    tx.fillStyle = g2; tx.fillRect(x - 6, 0, 12, 64);
-  }
-  const ttex = new THREE.CanvasTexture(tc); ttex.colorSpace = THREE.SRGBColorSpace;
-  const mat = new THREE.MeshStandardMaterial({ map: ttex, roughness: 0.35 });
-  const teeth = new THREE.Mesh(geo, mat);
-  teeth.position.fromArray(t.c);
-  teeth.scale.set(t.sx, 1, t.sz);
-  teeth.name = 'teeth';
-  head.add(teeth);
 }
 
 // ---- stickers (placeholders until real art) ----
@@ -239,6 +259,7 @@ function frame(t) {
   camera.setViewOffset(W, H, cam.sx * W, -cam.sy * H, W, H);
   camera.updateProjectionMatrix();
 
+  wind.uTime.value = t / 1000;
   // a little breathing
   head.position.y = reduced ? 0 : Math.sin(t / 1600) * 0.003;
 
