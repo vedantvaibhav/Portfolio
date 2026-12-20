@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Vedant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Cormorant+Upright:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" as="image" href="assets/bust/head.webp">
+  <link rel="preload" as="image" href="assets/bust/body.webp">
+</head>
+<body>
+  <canvas class="specks" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="name">Vedant Vaibhav</div>
+    <div class="tag">Portfolio · work in progress</div>
+  </header>
+
+  <main class="hero">
+    <div class="stage" aria-label="Clay caricature of Vedant, grimacing">
+      <div class="rig">
+        <div class="shadow"></div>
+        <img class="layer body" src="assets/bust/body.webp" alt="" draggable="false">
+        <div class="layer head">
+          <img src="assets/bust/head.webp" alt="" draggable="false">
+          <div class="eye" data-eye="L">
+            <img class="iris" src="assets/bust/iris-L.png" alt="" draggable="false">
+            <img class="shade" src="assets/bust/eye-L-shade.png" alt="" draggable="false">
+          </div>
+          <div class="eye" data-eye="R">
+            <img class="iris" src="assets/bust/iris-R.png" alt="" draggable="false">
+            <img class="shade" src="assets/bust/eye-R-shade.png" alt="" draggable="false">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fade" aria-hidden="true"></div>
+    <div class="intro">
+      <h1>About Vedant</h1>
+      <p>A short line about who I am goes here.</p>
+    </div>
+    <div class="scroll-hint">scroll</div>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>
