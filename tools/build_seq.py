@@ -23,6 +23,7 @@ ap.add_argument('set'); ap.add_argument('source')
 ap.add_argument('--turn', type=float, default=360)
 ap.add_argument('--frames', type=int, default=72)
 ap.add_argument('--size', type=int, default=1200, help='output height in px')
+ap.add_argument('--fade-bottom', type=float, default=0, help='fade the bottom N (0-1) of each frame out, for sets cut off by the frame edge')
 ap.add_argument('--quality', type=int, default=82)
 a = ap.parse_args()
 
@@ -50,7 +51,11 @@ from scipy import ndimage
 sess = new_session('isnet-general-use')
 cut = []
 for i, f in enumerate(pick):
-    im = Image.open(f).convert('RGB')
+    src = Image.open(f)
+    if src.mode == 'RGBA' and src.getchannel('A').getextrema()[0] < 8:
+        cut.append(src)            # already cut out (e.g. a Blender render): keep its alpha
+        continue
+    im = src.convert('RGB')
     rgba = remove(im, session=sess, post_process_mask=True)
     # rembg sometimes keeps a strip of backdrop (e.g. where the bust is cut
     # off at the frame edge): clear anything backdrop-coloured that touches
@@ -93,8 +98,17 @@ head = {'cx': round(float(cols.mean() / alpha.shape[1]), 4) if len(cols) else 0.
 
 # ---- 5. write ----
 shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+ramp = None
+if a.fade_bottom:
+    yy = np.arange(size[1]) / size[1]
+    ramp = np.clip((1 - yy) / a.fade_bottom, 0, 1)[:, None]
+    ramp = ramp * ramp * (3 - 2 * ramp)
 for i, c in enumerate(cut):
-    c.crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS).save(os.path.join(out, f'{i:03d}.webp'), quality=a.quality, method=6)
+    c = c.crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS)
+    if ramp is not None:
+        al = np.asarray(c.getchannel('A')).astype(float) * ramp
+        c.putalpha(Image.fromarray(al.astype(np.uint8)))
+    c.save(os.path.join(out, f'{i:03d}.webp'), quality=a.quality, method=6)
 shutil.rmtree(tmp, ignore_errors=True)
 
 mpath = os.path.join(root, 'manifest.json')
