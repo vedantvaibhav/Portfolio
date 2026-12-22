@@ -9,4 +9,4 @@ How: `tools/lay_stickers.py` places the art (its `wrap` bends Sloosh over a nose
 (front, both left views) or `tools/stick_stickers.py`, which does light, sheen and contact shadow in code (right profile, dog on the right
 three-quarter, Spotify everywhere). The Sloosh on the right three-quarter is the v7 one.
 
-Status: waiting for approval. No clips made yet.
+Status: replaced by `../v9/`.
