@@ -68,7 +68,7 @@ def find(rgb, alpha):
         r = .033 * hh                                       # roughly one iris radius
         near = np.hypot(X - px, Y - py)
         ring = c[(near > .5 * r) & (near < .75 * r)]            # his irises are brown: skips eyes drawn on stickers
-        if np.median(ring[:, 0] - ring[:, 2]) < 25 or np.median(ring[:, 0] - ring[:, 1]) < 8: continue
+        if np.median(ring[:, 0] - ring[:, 2]) < 14 or np.median(ring[:, 0] - ring[:, 1]) < 5: continue
         lab, n = ndimage.label(ndimage.binary_opening(pale & (np.abs(X - px) < 3.2 * r) & (np.abs(Y - py) < 1.6 * r)))
         keep = [k for k in range(1, n + 1) if near[lab == k].min() < 1.35 * r and (lab == k).sum() > .12 * r * r]
         white = np.isin(lab, keep)
@@ -125,9 +125,23 @@ def cut_frame(f):
 def job(f): return f, cut_frame(f)
 
 
+def even_irises(done):
+    """Clips drift a little in iris colour: bring every iris to the running average of its neighbours, so joins don't show."""
+    def brown(t):                                         # the coloured part: not pupil, not highlight
+        c = t[..., :3]; m = (t[..., 3] > 200) & (c.max(2) > 45) & (c.max(2) < 190) & (c[..., 0] - c[..., 2] > 12)
+        return np.median(c[m], 0) if m.sum() > 40 else None
+    rows = [(n, k, brown(t[k])) for n, (_, (t, *_)) in enumerate(done) for k in range(1, len(t), 2)]; rows = [r for r in rows if r[2] is not None]
+    if not rows: return
+    at = np.array([r[0] for r in rows]); col = np.array([r[2] for r in rows])
+    for n, k, c in rows:
+        w = np.exp(-((at - n) / 7.) ** 2 / 2)[:, None]; g = ((col * w).sum(0) / w.sum() / c).clip(.6, 1.6); t = done[n][1][0][k]; v = t[..., :3]
+        s = ((v.max(2) - v.min(2) - 6) / 25).clip(0, 1)[..., None]; t[..., :3] = (v * (1 + (g - 1) * s)).clip(0, 255)
+
+
 from multiprocessing import Pool
 tiles, meta, looks = [], [], []
 with Pool(min(4, os.cpu_count() or 1)) as pool: done = pool.map(job, files)
+even_irises(done)
 for f, (t, row, look, _) in done:
     tiles += t; meta.append(row); looks.append(look)
 print('eyes found per frame:', [len(r) for r in meta])

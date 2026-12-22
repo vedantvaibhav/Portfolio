@@ -60,13 +60,16 @@ async function run() {
     });
   }
   const main = sets.bust || Object.values(sets)[0];
-  await load(main, 0);
+  // the opening shot's frame comes first, then its neighbours, outwards
+  const openAngle = { ...man.shots.default, ...man.shots.hero }.angle || 0;
+  const first = (s) => { const f = frameFor(s, openAngle); return f.t < 0.5 ? f.i0 : f.i1; };
+  await load(main, first(main));
   document.body.classList.add('ready');
   (async () => {
     for (const s of [main, ...Object.values(sets).filter((s) => s !== main)]) {
-      const todo = [];
-      for (let i = 0; i < s.count; i++) if (!s.frames[i]) todo.push(load(s, i));
-      await Promise.all(todo);
+      const at = first(s), far = (i) => { const d = Math.abs(i - at); return partial(s) || s.mirror ? d : Math.min(d, s.count - d); };
+      const todo = Array.from({ length: s.count }, (_, i) => i).filter((i) => !s.frames[i]).sort((a, b) => far(a) - far(b));
+      await Promise.all(Array.from({ length: 8 }, async () => { while (todo.length) await load(s, todo.shift()); }));
     }
   })();
 
@@ -141,6 +144,17 @@ async function run() {
     const lead = clamp(-turn / 14, -1, 1), k = Math.abs(lead);
     return [lerp(g[0], lead, k), g[1] * (1 - k)];
   }
+  // towards the side views one eye goes out of sight: ease back to rest before that
+  function eyeFreedom(set, i) {
+    if (!set.eyeSpan) {
+      let lo = first(set), hi = lo;
+      while (set.eyes[lo - 1]?.length === 2) lo--;
+      while (set.eyes[hi + 1]?.length === 2) hi++;
+      set.eyeSpan = [lo, hi];
+    }
+    const [lo, hi] = set.eyeSpan;
+    return Math.min(lo === 0 ? 1 : clamp((i - lo) / 5, 0, 1), hi === set.count - 1 ? 1 : clamp((hi - i) / 5, 0, 1));
+  }
   function drawEyes(set, i) {
     const eyes = set.eyes?.[i];
     if (!eyes?.length || !set.eyeImg) return;
@@ -150,8 +164,8 @@ async function run() {
       r = Math.min(r, er);
       left = Math.min(left, cx - x0 - er * 0.5); right = Math.min(right, x1 - cx - er * 0.5);
     }
-    const reach = Math.min(0.75 * r, gaze.x < 0 ? left : right);
-    const dx = gaze.x * Math.max(0, reach), dy = gaze.y * r * (gaze.y < 0 ? 0.3 : 0.36);
+    const reach = Math.min(0.75 * r, gaze.x < 0 ? left : right), free = eyeFreedom(set, i);
+    const dx = gaze.x * Math.max(0, reach) * free, dy = gaze.y * r * (gaze.y < 0 ? 0.3 : 0.36) * free;
     for (const [w] of eyes) ctx.drawImage(set.eyeImg, w[0], w[1], w[2], w[3], w[4], w[5], w[2], w[3]);
     for (const [, p] of eyes) ctx.drawImage(set.eyeImg, p[0], p[1], p[2], p[3], p[4] + dx, p[5] + dy, p[2], p[3]);
   }
@@ -190,7 +204,8 @@ async function run() {
     const tb = sparse ? smooth(clamp((t - 0.25) / 0.5, 0, 1)) : t;
     const a = set.frames[i0], b = set.frames[i1];
     if (set.eyes) {                       // eyes sit behind the face, which has two openings
-      const k = t < 0.5 ? (a ? i0 : i1) : (b ? i1 : i0);
+      let k = t < 0.5 ? i0 : i1;
+      for (let d = 1; !set.frames[k] && d < set.count; d++) k = set.frames[i0 - d] ? i0 - d : set.frames[i1 + d] ? i1 + d : k;
       if (set.frames[k]) {
         ctx.globalAlpha = alpha; drawEyes(set, k);
         ctx.drawImage(set.frames[k], 0, 0, set.w, set.h);

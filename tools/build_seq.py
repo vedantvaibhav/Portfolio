@@ -25,6 +25,7 @@ ap.add_argument('--frames', type=int, default=72)
 ap.add_argument('--size', type=int, default=1200, help='output height in px')
 ap.add_argument('--fade-bottom', type=float, default=0, help='fade the bottom N (0-1) of each frame out, for sets cut off by the frame edge')
 ap.add_argument('--quality', type=int, default=82)
+ap.add_argument('--front', type=int, default=0, help='which frame faces the front (the head is measured there)')
 a = ap.parse_args()
 
 root = os.path.join(os.path.dirname(__file__), '..', 'assets', 'seq')
@@ -96,7 +97,7 @@ scale = a.size / (y1 - y0)
 size = (round((x1 - x0) * scale), a.size)
 
 # ---- 4. where the head is, from the front frame: top of hair to the neck ----
-alpha = np.asarray(cut[0].crop((x0, y0, x1, y1)).getchannel('A')) > 100
+alpha = np.asarray(cut[a.front].crop((x0, y0, x1, y1)).getchannel('A')) > 100
 rows = np.where(alpha.any(1))[0]
 top, bot = rows.min(), rows.max()
 width = alpha.sum(1).astype(float)
