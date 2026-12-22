@@ -35,12 +35,7 @@ python3 tools/build_seq.py close renders/close --frames 36 --size 1200 --fade-bo
 ```
 
   The close-up is shot from the bust's distance with a longer lens, so the two sets line up exactly when they cross-fade. On a 4-core machine each turntable takes about 10 minutes. `previews/sculpt-vs-sheet.jpg` compares the result with the sheet.
-- Sora turntable videos can replace them instead (prompts in `character-sheet/v3/CHATGPT.md`):
-
-```bash
-python3 tools/build_seq.py bust character-sheet/v3/chatgpt/bust.mp4 --frames 72
-python3 tools/build_seq.py close character-sheet/v3/chatgpt/close.mp4 --frames 72 --fade-bottom 0.18
-```
+- Next: frames from short video clips made from the character sheet, which stay much closer to it than the sculpt. The first test clip is in `character-sheet/v3/clips/`, and the steps are in `character-sheet/v3/VIDEO.md`.
 
 `build_seq.py` takes a video or a folder of images, picks evenly spaced frames, removes the background (rembg, `isnet-general-use`), crops every frame with one box so the turn doesn't jump, finds the head, and updates the manifest (the shots are kept). Frames that already have transparency (Blender renders) skip the background removal. Use `--turn 180` for a half turn (the other half is mirrored). Needs `rembg scipy pillow numpy` and ffmpeg.
 
