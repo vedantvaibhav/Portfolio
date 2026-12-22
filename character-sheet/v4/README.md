@@ -8,4 +8,4 @@ skin is matte, the shirt is washed cotton with the pixel-art print (`shirt_print
   its v3 pose plus the new front, then a second pass on hair and skin.
 - `tools/soft_grade.py IN OUT --amount 0.8` was run on every view; `tools/make_sheet.py character-sheet/v4/views character-sheet/v4/turnaround.jpg` builds the sheet and frames.
 
-Status: waiting for approval. No clips have been made from it yet.
+Replaced by v5.

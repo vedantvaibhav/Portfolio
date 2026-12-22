@@ -1,6 +1,6 @@
 """Mute a character picture towards a soft, hazy, matte look.
 
-usage: python3 tools/soft_grade.py IN OUT [--amount 1.0]
+usage: python3 tools/soft_grade.py IN OUT [--amount 1.0] [--pink 0]
 
 Skin loses its shine and orange glow, blacks lift to a cool charcoal, contrast
 drops a little. The flat backdrop is left alone. The same numbers every time, so
@@ -9,7 +9,7 @@ it can also be run over a whole frame sequence without flicker.
 import argparse
 import cv2, numpy as np
 
-ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('out'); ap.add_argument('--amount', type=float, default=1.0)
+ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('out'); ap.add_argument('--amount', type=float, default=1.0); ap.add_argument('--pink', type=float, default=0.0)
 a = ap.parse_args(); k = a.amount
 im = cv2.imread(a.src).astype(np.float32) / 255
 s = im.shape[0] / 2336                                      # sizes below are for a 2336 px tall picture
@@ -26,6 +26,7 @@ L2 = L - .55 * k * shine
 # skin: less glow, same brown tone (hue and depth are kept)
 A2 = A - k * skin * .20 * A; B2 = B - k * skin * .17 * B
 L2 = L2 - k * skin * 1.0
+A2 = A2 + a.pink * skin * 3.2; B2 = B2 - a.pink * skin * 4.2       # rosier, same depth
 # everything: lifted cool blacks, gentler contrast
 dark = np.clip(1 - L2 / 45, 0, 1)
 L2 = L2 + k * (dark * 5.5 - .06 * (L2 - 52)); A2 = A2 - k * dark * 2.2; B2 = B2 - k * dark * 2.6

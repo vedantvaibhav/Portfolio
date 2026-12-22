@@ -28,6 +28,11 @@ def cut(im):
     m = (lab == 1 + st[1:, 4].argmax()).astype(np.uint8)
     c, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     m = cv2.drawContours(np.zeros_like(m), c, -1, 1, -1)
+    # gaps in the fringe show the backdrop too (only looked for above the eyes: teeth, eyes and print are pale)
+    top = np.where(m.any(1))[0][0]; hole = ((d < 14) & (m > 0)).astype(np.uint8); hole[top + int(.2 * (len(m) - top)):] = 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(hole)
+    for i in range(1, n):
+        if st[i, 4] > 150: m[cv2.dilate((lab == i).astype(np.uint8), np.ones((5, 5))) > 0] = 0
     return cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.4)
 
 
