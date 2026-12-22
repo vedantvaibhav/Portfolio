@@ -41,9 +41,22 @@ async function run() {
     return new Promise((res) => {
       const img = new Image();
       img.decoding = 'async';
-      img.onload = () => { set.frames[i] = img; res(); };
+      img.onload = async () => {
+        await set.eyeSheet;              // frames with cut-out eyes wait for the eyes
+        set.frames[i] = img; res();
+      };
       img.onerror = () => res();
       img.src = `assets/seq/${set.name}/${String(i).padStart(3, '0')}.webp`;
+    });
+  }
+  // sets with movable eyes (tools/build_eyes.py) keep them on one small sheet
+  for (const s of Object.values(sets)) {
+    if (!s.eyes) continue;
+    s.eyeSheet = new Promise((res) => {
+      const img = new Image();
+      img.onload = () => { s.eyeImg = img; res(); };
+      img.onerror = () => res();
+      img.src = `assets/seq/${s.name}/eyes.webp`;
     });
   }
   const main = sets.bust || Object.values(sets)[0];
@@ -103,6 +116,46 @@ async function run() {
     pointer.last = performance.now();
   }, { passive: true });
 
+  // ---- gaze: where the eyes point, x and y from -1 to 1 (0 = at the viewer) ----
+  // With a mouse he watches the cursor. Otherwise he glances about: a look to
+  // one side, back at you, down at the scroll hint.
+  const gaze = { x: 0, y: 0 };
+  const GLANCES = [[0, 0, 1500], [-0.9, 0.05, 750], [0, 0, 1300], [0.9, -0.1, 800], [0, 0, 900],
+    [0.1, 0.9, 700], [0, 0, 2200], [-0.6, -0.6, 600], [0.75, -0.15, 700]];
+  let glance = 0, glanceEnd = 0;
+  function gazeTarget(now, idle, turn) {
+    if (reduced) return [0, 0];
+    let g;
+    if (idle) {
+      if (now > glanceEnd) {
+        if (glanceEnd) glance = (glance + 1) % GLANCES.length;
+        glanceEnd = now + GLANCES[glance][2] * (0.85 + Math.random() * 0.3);
+      }
+      g = GLANCES[glance];
+    } else {
+      const dx = (pointer.x + 1) / 2 * W - cam.x * W, dy = (1 - pointer.y) / 2 * H - cam.y * H;
+      const n = Math.hypot(dx, dy, 0.3 * cam.headH * H);
+      g = [dx / n, dy / n];
+    }
+    // while the head turns, the eyes get there first
+    const lead = clamp(-turn / 14, -1, 1), k = Math.abs(lead);
+    return [lerp(g[0], lead, k), g[1] * (1 - k)];
+  }
+  function drawEyes(set, i) {
+    const eyes = set.eyes?.[i];
+    if (!eyes?.length || !set.eyeImg) return;
+    // both eyes move by the same amount; stop before an iris leaves its opening
+    let left = Infinity, right = Infinity, r = Infinity;
+    for (const [, , cx, , er, [x0, x1]] of eyes) {
+      r = Math.min(r, er);
+      left = Math.min(left, cx - x0 - er * 0.5); right = Math.min(right, x1 - cx - er * 0.5);
+    }
+    const reach = Math.min(0.75 * r, gaze.x < 0 ? left : right);
+    const dx = gaze.x * Math.max(0, reach), dy = gaze.y * r * (gaze.y < 0 ? 0.3 : 0.36);
+    for (const [w] of eyes) ctx.drawImage(set.eyeImg, w[0], w[1], w[2], w[3], w[4], w[5], w[2], w[3]);
+    for (const [, p] of eyes) ctx.drawImage(set.eyeImg, p[0], p[1], p[2], p[3], p[4] + dx, p[5] + dy, p[2], p[3]);
+  }
+
   // ---- draw one set at an angle ----
   // angle: degrees the character has turned to his left (0 = facing us)
   function frameFor(set, angle) {
@@ -136,6 +189,15 @@ async function run() {
     const sparse = !dense(set);
     const tb = sparse ? smooth(clamp((t - 0.25) / 0.5, 0, 1)) : t;
     const a = set.frames[i0], b = set.frames[i1];
+    if (set.eyes) {                       // eyes sit behind the face, which has two openings
+      const k = t < 0.5 ? (a ? i0 : i1) : (b ? i1 : i0);
+      if (set.frames[k]) {
+        ctx.globalAlpha = alpha; drawEyes(set, k);
+        ctx.drawImage(set.frames[k], 0, 0, set.w, set.h);
+      }
+      ctx.restore();
+      return;
+    }
     if (a) { ctx.globalAlpha = alpha * (sparse ? 1 : (t < 0.5 ? 1 : 0)); ctx.drawImage(a, 0, 0, set.w, set.h); }
     if (b) { ctx.globalAlpha = alpha * (sparse ? tb : (t >= 0.5 ? 1 : 0)); ctx.drawImage(b, 0, 0, set.w, set.h); }
     if (!a && b && !sparse) { ctx.globalAlpha = alpha; ctx.drawImage(b, 0, 0, set.w, set.h); }
@@ -151,7 +213,10 @@ async function run() {
     else for (const k of KEYS) cam[k] = lerp(cam[k], tc[k], 0.12);
 
     const idle = now - pointer.last > 5000;
-    look.x = lerp(look.x, idle ? Math.sin(now / 3200) * 0.4 : pointer.x, 0.06);
+    const [gx, gy] = gazeTarget(now, idle, tc.angle - cam.angle);
+    gaze.x = lerp(gaze.x, gx, 0.28); gaze.y = lerp(gaze.y, gy, 0.28);
+    // the eyes go first and the head drifts after them
+    look.x = lerp(look.x, idle ? (main.eyes ? GLANCES[glance][0] * 0.5 : Math.sin(now / 3200) * 0.4) : pointer.x, main.eyes ? 0.035 : 0.06);
     look.y = lerp(look.y, idle ? 0 : pointer.y, 0.06);
     const nudge = reduced ? 0 : (man.cursorDeg ?? 10) * (dense(main) ? 1 : 0);
     const view = { ...cam, angle: cam.angle - look.x * nudge, y: cam.y - look.y * 0.006 };
@@ -180,5 +245,5 @@ async function run() {
   addEventListener('resize', measure);
   addEventListener('load', measure);
   requestAnimationFrame(frame);
-  if (params.has('debug')) Object.assign(window, { sets, man, measure });
+  if (params.has('debug')) Object.assign(window, { sets, man, measure, gaze });
 }

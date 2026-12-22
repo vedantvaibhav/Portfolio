@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Vedant — video turn preview</title>
+  <meta name="claude:search" content="A scrolling preview of a portfolio page where a cartoon bust turns from front to three-quarter as you scroll, using frames cut from a video of the character sheet. Hero and résumé stops only; text is placeholder. A test of the head turn.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mansalva&family=Cormorant+Upright:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="modulepreload" href="assets/seq.js">
+</head>
+<body>
+  <canvas class="specks" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top">
+    <div class="name">Vedant Vaibhav</div>
+    <div class="tag">Preview · video turn test</div>
+  </header>
+
+  <!-- The character: turntable frames scrubbed by scroll (assets/seq.js).
+       ?3d swaps in the three.js head, with this poster while it loads. -->
+  <canvas id="gl" aria-label="Caricature of Vedant, grimacing"></canvas>
+  <div class="loading" aria-hidden="true">sculpting…</div>
+
+  <div class="scrim" aria-hidden="true"></div>
+
+  <main>
+    <!-- 1. Hero -->
+    <section class="panel hero" data-shot="hero">
+      <div class="intro">
+        <h1>About Vedant</h1>
+        <p>A short line about who I am goes here.</p>
+      </div>
+      <div class="scroll-hint">scroll</div>
+    </section>
+
+    <!-- 2. Résumé: the camera visits a sticker per entry -->
+    <section class="resume">
+      <h2 class="resume-title">Résumé</h2>
+      <article class="panel entry" data-shot="s1">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role / degree</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s2">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s3">
+        <div class="when">20XX — 20XX</div>
+        <h3>Place or company</h3>
+        <div class="role">Role</div>
+        <ul><li>What I did there</li><li>Clients or highlights</li></ul>
+      </article>
+      <article class="panel entry" data-shot="s4">
+        <div class="when">20XX — now</div>
+        <h3>What I'm doing now</h3>
+        <div class="role">Role</div>
+        <ul><li>What I'm working on</li></ul>
+      </article>
+    </section>
+
+    <section class="panel contact" data-shot="end" style="min-height:100vh;align-content:end;padding-bottom:9vh">
+      <h2>More to come</h2>
+      <p>Profile and back of the head come next</p>
+    </section>
+  </main>
+
+  <script type="module" src="assets/seq.js"></script>
+</body>
+</html>

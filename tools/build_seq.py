@@ -48,6 +48,14 @@ print(f'{a.set}: {len(pick)} frames from {a.source}')
 # ---- 2. cut out ----
 from rembg import remove, new_session
 from scipy import ndimage
+
+
+def smooth_edge(al):
+    """Round off stair-steps in a cut-out edge and pull it in a touch (less backdrop glow)."""
+    b = ndimage.gaussian_filter(al.astype(float), 1.4) / 255
+    return (np.clip((b - .38) / .5, 0, 1) * 255).round().astype(np.uint8)
+
+
 sess = new_session('isnet-general-use')
 cut = []
 for i, f in enumerate(pick):
@@ -69,6 +77,7 @@ for i, f in enumerate(pick):
     drop = np.isin(lab, edge[edge > 0])
     al = np.asarray(rgba.getchannel('A')).copy()
     al[ndimage.binary_dilation(drop, iterations=1)] = 0
+    al = smooth_edge(al)
     rgba.putalpha(Image.fromarray(al))
     cut.append(rgba)
     print(f'  cut {i + 1}/{len(pick)}', end='\r')
