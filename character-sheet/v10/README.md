@@ -6,4 +6,4 @@ Changed from v9: silver ball studs are now cut diamonds (modelled in Blender, on
 `stickers/diamond/`); shopOS moved back so it folds round the edge of the face, with the same light in every view; shopOS and Christ also show
 in the back three-quarter view (03), so they do not vanish mid-turn. Made by `tools/diamonds_and_shopos.py`.
 
-Status: waiting for approval. No clips made yet.
+Status: stickers and studs approved for a test clip. First clip made, see `VIDEO.md`.

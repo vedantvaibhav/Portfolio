@@ -67,6 +67,8 @@ def find(rgb, alpha):
     for _, px, py in sorted(pupils, reverse=True):
         r = .033 * hh                                       # roughly one iris radius
         near = np.hypot(X - px, Y - py)
+        ring = c[(near > .5 * r) & (near < .75 * r)]            # his irises are brown: skips eyes drawn on stickers
+        if np.median(ring[:, 0] - ring[:, 2]) < 25 or np.median(ring[:, 0] - ring[:, 1]) < 8: continue
         lab, n = ndimage.label(ndimage.binary_opening(pale & (np.abs(X - px) < 3.2 * r) & (np.abs(Y - py) < 1.6 * r)))
         keep = [k for k in range(1, n + 1) if near[lab == k].min() < 1.35 * r and (lab == k).sum() > .12 * r * r]
         white = np.isin(lab, keep)
@@ -77,6 +79,7 @@ def find(rgb, alpha):
         if not k: continue
         iris = l2 == 1 + np.argmax(ndimage.sum(dark, l2, range(1, k + 1)))
         cont = max(cv2.findContours(iris.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
+        if len(cv2.convexHull(cont)) < 5: continue
         (cx, cy), (d1, d2), ang = cv2.fitEllipse(cv2.convexHull(cont))
         if not .7 * r < (d1 + d2) / 4 < 1.4 * r: continue
         eyes.append(dict(hull=hull_of(white | iris), cx=cx, cy=cy, d1=d1, d2=d2, ang=ang))

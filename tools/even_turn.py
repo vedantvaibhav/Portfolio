@@ -19,8 +19,8 @@ while True:
     F.append(f)
 small = [cv2.GaussianBlur(cv2.resize(f, (312, 416), interpolation=cv2.INTER_AREA), (0, 0), 1.5).astype(float) for f in F]
 step = np.array([np.abs(b - a).mean() for a, b in zip(small, small[1:])])
-floor = np.percentile(step, 20)                          # what a still frame measures (noise)
-path = np.r_[0, np.cumsum(np.clip(step - floor * 1.5, 0, None))]
+floor = min(np.percentile(step, 20) * 1.5, step.min() * 1.3)   # what a still frame measures (noise); a clip that never stops has none
+path = np.r_[0, np.cumsum(np.clip(step - floor, 0, None))]
 want = np.linspace(0, path[-1], count)
 pick = [int(np.abs(path - w).argmin()) for w in want]
 pick[0], pick[-1] = 0, len(F) - 1

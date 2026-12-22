@@ -46,7 +46,6 @@ else:
 print(f'{a.set}: {len(pick)} frames from {a.source}')
 
 # ---- 2. cut out ----
-from rembg import remove, new_session
 from scipy import ndimage
 
 
@@ -56,7 +55,7 @@ def smooth_edge(al):
     return (np.clip((b - .38) / .5, 0, 1) * 255).round().astype(np.uint8)
 
 
-sess = new_session('isnet-general-use')
+sess = None                        # the cut-out model, loaded only if a frame needs it
 cut = []
 for i, f in enumerate(pick):
     src = Image.open(f)
@@ -64,6 +63,9 @@ for i, f in enumerate(pick):
         cut.append(src)            # already cut out (e.g. a Blender render): keep its alpha
         continue
     im = src.convert('RGB')
+    if sess is None:
+        from rembg import remove, new_session
+        sess = new_session('isnet-general-use')
     rgba = remove(im, session=sess, post_process_mask=True)
     # rembg sometimes keeps a strip of backdrop (e.g. where the bust is cut
     # off at the frame edge): clear anything backdrop-coloured that touches
@@ -112,12 +114,17 @@ if a.fade_bottom:
     yy = np.arange(size[1]) / size[1]
     ramp = np.clip((1 - yy) / a.fade_bottom, 0, 1)[:, None]
     ramp = ramp * ramp * (3 - 2 * ramp)
-for i, c in enumerate(cut):
+def write(job):
+    i, c = job
     c = c.crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS)
     if ramp is not None:
         al = np.asarray(c.getchannel('A')).astype(float) * ramp
         c.putalpha(Image.fromarray(al.astype(np.uint8)))
-    c.save(os.path.join(out, f'{i:03d}.webp'), quality=a.quality, method=6)
+    c.save(os.path.join(out, f'{i:03d}.webp'), quality=a.quality, method=5)
+
+
+from concurrent.futures import ThreadPoolExecutor
+with ThreadPoolExecutor(4) as pool: list(pool.map(write, enumerate(cut)))
 shutil.rmtree(tmp, ignore_errors=True)
 
 mpath = os.path.join(root, 'manifest.json')
