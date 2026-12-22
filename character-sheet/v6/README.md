@@ -9,4 +9,4 @@ bends it over the face, and `tools/blend_stickers.py` keeps only the sticker are
 Tiny text gets garbled in that pass, so the university emblem is put back from the real file:
 `python3 tools/real_emblem.py IN.jpg stickers/chosen/christ.png OUT.jpg 969 1099.8 98.5 128 3`
 
-Status: waiting for approval. No clips made yet.
+Status: replaced by `../v7/`, which has the revised stickers on every view. `plain/` here is still the clean base.
