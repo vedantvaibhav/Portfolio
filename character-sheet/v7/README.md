@@ -9,4 +9,4 @@ star and cursor, smaller, no black; Sloosh eyes on the bridge of the nose with a
 Made the same way as v6 (see its README). Positions: `tools/lay_stickers.py`. Emblem in the left profile put back with
 `python3 tools/real_emblem.py IN.jpg stickers/chosen/christ.png OUT.jpg 774.8 1104.4 129 137 4`
 
-Status: waiting for approval. No clips made yet.
+Status: replaced by `../v8/`.
