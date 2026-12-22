@@ -7,4 +7,4 @@
 - Front: v4 plus a satin sheen. Other views: v4 poses with the new front as reference. Shirt texture is v4's.
 - Colour: `tools/soft_grade.py --amount 0.15 --pink 0.35`, then every view's skin matched to the front.
 
-Status: waiting for approval. No clips have been made from it yet.
+Replaced by v6.
