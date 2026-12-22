@@ -24,6 +24,7 @@ path = np.r_[0, np.cumsum(np.clip(step - floor * 1.5, 0, None))]
 want = np.linspace(0, path[-1], count)
 pick = [int(np.abs(path - w).argmin()) for w in want]
 pick[0], pick[-1] = 0, len(F) - 1
+pick = sorted(set(pick))                                 # a fast moment can ask for the same frame twice
 os.makedirs(out, exist_ok=True)
 for i, k in enumerate(pick): cv2.imwrite(os.path.join(out, f'{i:03d}.png'), F[k])
 print(f'{len(F)} frames, moving part {np.where(path > 0)[0][0]}-{np.where(path < path[-1])[0][-1]}, kept {pick}')

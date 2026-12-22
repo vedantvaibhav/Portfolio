@@ -31,6 +31,9 @@ async function run() {
     sets[name] = { ...s, name, frames: Array.from({ length: s.count }, () => null) };
   }
   const has = (n) => !!sets[n];
+  // a set can cover only part of the turn: from..to degrees (inclusive)
+  const partial = (s) => s.from != null;
+  const dense = (s) => s.count >= (partial(s) ? (s.to - s.from) / 10 : 36);
 
   // load frames: the first of the main set first (it's what you see first),
   // then the rest of every set
@@ -103,6 +106,11 @@ async function run() {
   // ---- draw one set at an angle ----
   // angle: degrees the character has turned to his left (0 = facing us)
   function frameFor(set, angle) {
+    if (partial(set)) {
+      const f = clamp((angle - set.from) / (set.to - set.from), 0, 1) * (set.count - 1);
+      const i0 = Math.floor(f);
+      return { i0, i1: Math.min(set.count - 1, i0 + 1), t: f - i0, flip: false };
+    }
     let a = ((angle % 360) + 360) % 360;
     let flip = false;
     if (set.mirror) { if (a > 180) { a = 360 - a; flip = true; } }
@@ -125,7 +133,7 @@ async function run() {
     if (flip) { ctx.translate(set.w, 0); ctx.scale(-1, 1); }
     // few frames: cross-fade neighbours, but only around the midpoint so a
     // shot that sits on a frame shows it clean (no ghosting)
-    const sparse = set.count < 36;
+    const sparse = !dense(set);
     const tb = sparse ? smooth(clamp((t - 0.25) / 0.5, 0, 1)) : t;
     const a = set.frames[i0], b = set.frames[i1];
     if (a) { ctx.globalAlpha = alpha * (sparse ? 1 : (t < 0.5 ? 1 : 0)); ctx.drawImage(a, 0, 0, set.w, set.h); }
@@ -145,7 +153,7 @@ async function run() {
     const idle = now - pointer.last > 5000;
     look.x = lerp(look.x, idle ? Math.sin(now / 3200) * 0.4 : pointer.x, 0.06);
     look.y = lerp(look.y, idle ? 0 : pointer.y, 0.06);
-    const nudge = reduced ? 0 : (man.cursorDeg ?? 10) * (main.count >= 36 ? 1 : 0);
+    const nudge = reduced ? 0 : (man.cursorDeg ?? 10) * (dense(main) ? 1 : 0);
     const view = { ...cam, angle: cam.angle - look.x * nudge, y: cam.y - look.y * 0.006 };
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);

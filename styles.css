@@ -155,7 +155,9 @@ body.in-resume .scrim { opacity: 1; }
   .resume::before { /* darken the lower half so text reads over the zoomed face */
     content: ""; position: sticky; top: 50vh; display: block; height: 50vh; margin-bottom: -50vh;
     background: linear-gradient(180deg, rgba(20, 25, 18, 0), rgba(20, 25, 18, .55));
+    opacity: 0; transition: opacity .5s ease;
   }
+  .in-resume .resume::before { opacity: 1; }
   .works-list { width: 100vw; padding: 12vh 8vw; }
   .works-label { top: 8vh; }
 }
