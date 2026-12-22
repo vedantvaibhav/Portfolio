@@ -6,4 +6,4 @@ Changed from v8: turntable out; dog moved back so the front view shows half of i
 
 To do before the left side-to-back turn: 03 has no Christ emblem, so it would vanish mid-turn. Add its slice there first.
 
-Status: waiting for approval. No clips made yet.
+Status: replaced by `../v10/`.
