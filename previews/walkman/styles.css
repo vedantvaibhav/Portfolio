@@ -1,0 +1,59 @@
+:root { --ink: #17171c; --bg: #a9c6ff; color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.45 "Familjen Grotesk", system-ui, sans-serif; overflow-x: clip; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
+
+.stage { position: relative; height: 100%; min-height: 620px; overflow: hidden; background: var(--bg); }
+.flood { position: absolute; inset: 0; clip-path: circle(0 at 50% 50%); }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+header, .tracks, .keys, .sound { z-index: 2; }
+
+header { position: absolute; left: clamp(20px, 4.5vw, 72px); top: clamp(20px, 5vh, 52px); width: min(27vw, 340px); }
+h1 { margin: 0 0 8px; font-size: clamp(30px, 2.9vw, 44px); line-height: 1.05; letter-spacing: -.02em; }
+header p { margin: 0; text-wrap: pretty; }
+
+.tracks { position: absolute; left: clamp(20px, 4.5vw, 72px); bottom: 104px; width: min(27vw, 340px); }
+h2 { margin: 0 0 4px; font: 400 clamp(52px, 5.4vw, 80px)/1 "Caveat Brush", cursive; }
+ol { list-style: none; margin: 0; padding: 0; }
+li + li { border-top: 2px solid color-mix(in srgb, var(--ink) 22%, transparent); }
+li button { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; width: 100%; min-height: 46px; padding: 10px 0; text-align: left; }
+li button b { font-weight: 700; font-size: 18px; }
+li button span { font-size: 15px; }
+li button em { grid-column: 1 / -1; font-style: normal; font-size: 15px; display: none; }
+li button[aria-current=true] em { display: block; }
+li button[aria-current=true] b::before { content: ""; display: inline-block; width: 0; height: 0; margin-right: 8px; border: solid transparent; border-width: 6px 0 6px 10px; border-left-color: var(--ink); }
+@media (hover: hover) { li button:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; } }
+.note { margin: 10px 0 0; font-size: 14px; }
+
+.keys { position: absolute; left: clamp(20px, 4.5vw, 72px); bottom: 32px; display: flex; gap: 8px; }
+.keys button, .sound { min-height: 46px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 15px; white-space: nowrap; }
+.sound { position: absolute; right: clamp(16px, 3.5vw, 56px); bottom: 32px; }
+.keys button:active, .sound:active { transform: translateY(2px); }
+
+.shelf { position: absolute; right: clamp(16px, 3.5vw, 56px); top: 46%; transform: translateY(-50%); width: clamp(120px, 13vw, 184px); display: grid; gap: min(1.6vh, 14px); }
+.shelf button { position: relative; aspect-ratio: var(--ratio, 1.3); width: 100%; max-height: 19.5vh; display: grid; place-items: center; }
+.shelf img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .18s; }
+.shelf .away img { visibility: hidden; }
+.shelf span { position: absolute; inset: 0; display: none; place-items: center; font: 400 26px/1 "Caveat Brush", cursive; border: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 12px; margin: 12%; }
+.shelf .away span { display: grid; }
+@media (hover: hover) { .shelf button:not(.away):hover img { transform: translate(-8px, -4px) rotate(-3deg); } }
+.player { position: absolute; border-radius: 24px; }
+
+@media (max-width: 960px) {
+  html, body { height: auto; }
+  .stage { height: auto; min-height: 100svh; display: flex; flex-direction: column; padding: 20px 16px 28px; }
+  header, .tracks, .keys, .shelf { position: relative; inset: auto; width: auto; transform: none; }
+  header { max-width: 34rem; }
+  h1 { font-size: 32px; }
+  .shelf { order: 2; margin-top: var(--scene, 480px); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .shelf button { max-height: none; min-height: 60px; }
+  .shelf span { font-size: clamp(16px, 4.6vw, 26px); margin: 8%; }
+  .keys { order: 3; margin-top: 12px; flex-wrap: wrap; }
+  .keys button { flex: 1 1 auto; padding: 0 10px; }
+  .sound { right: 16px; top: 16px; bottom: auto; }
+  header { padding-right: 108px; }
+  .tracks { order: 4; margin-top: 20px; }
+  h2 { font-size: 56px; }
+}

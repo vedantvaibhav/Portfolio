@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vedant's tape player</title>
+<meta name="claude:search" content="A one-screen portfolio concept: a cartoon bust in orange foam headphones listens to a cream tape player. Pick one of four cassettes (Product, Motion, Code, Me) and the old tape pops out, he whips his head to the side, the new one drops in and the page changes colour. Project names are placeholders. A Walkman or mixtape style portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Familjen+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="flood" id="flood"></div>
+  <canvas id="scene" role="img" aria-label="Cartoon bust of Vedant in orange headphones, with a tape player in front of him"></canvas>
+
+  <header>
+    <h1>Vedant Vaibhav</h1>
+    <p>I design products, make them move, and build them. Pick a tape.</p>
+  </header>
+
+  <button id="player" class="player" aria-label="Next tape"></button>
+
+  <div class="shelf" id="shelf" role="group" aria-label="Tapes"></div>
+
+  <button id="sound" class="sound" aria-pressed="false">Sound off</button>
+
+  <section class="tracks" aria-live="polite">
+    <h2 id="name"></h2>
+    <ol id="list"></ol>
+    <p class="note">Sample tracks. Real projects go here.</p>
+  </section>
+
+  <div class="keys">
+    <button id="prev">Previous</button>
+    <button id="play" aria-pressed="true">Pause</button>
+    <button id="next">Next tape</button>
+  </div>
+</main>
+<script src="player.js"></script>
+</body>
+</html>

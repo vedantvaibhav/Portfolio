@@ -62,6 +62,7 @@ def find(rgb, alpha):
         if .022 * hh < h < .075 * hh and .012 * hh < w < .075 * hh and area > .5 * h * w and .4 < w / h < 1.7:
             pupils.append((area, (b[1].start + b[1].stop) / 2, (b[0].start + b[0].stop) / 2))
     pale = (lo > 105) & (hi - lo < .28 * hi) & (alpha > 250)
+    r0 = .033 * hh
     Y, X = np.mgrid[:rgb.shape[0], :rgb.shape[1]]
     eyes = []
     for _, px, py in sorted(pupils, reverse=True):
@@ -83,7 +84,11 @@ def find(rgb, alpha):
         (cx, cy), (d1, d2), ang = cv2.fitEllipse(cv2.convexHull(cont))
         if not .7 * r < (d1 + d2) / 4 < 1.4 * r: continue
         eyes.append(dict(hull=hull_of(white | iris), cx=cx, cy=cy, d1=d1, d2=d2, ang=ang))
-    return sorted(eyes[:2], key=lambda e: e['cx'])
+    # both or none (one moving eye looks cross-eyed), and each must sit well inside the face:
+    # near the side views the far eye runs into the backdrop and the opening would take skin with it
+    face = ndimage.binary_erosion(alpha > 250, iterations=7)
+    good = [e for e in eyes[:2] if face[e['hull']].all() and e['hull'].sum() < 11 * r0 * r0]
+    return sorted(good, key=lambda e: e['cx']) if len(good) == 2 else []
 
 
 def cut_frame(f):
