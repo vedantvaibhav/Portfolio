@@ -1,6 +1,7 @@
 """Bakes the headphones into his frames and crops the player's layers for previews/walkman.
-usage: python3 tools/pack_walkman.py SEQDIR HEADPHONES WALKMAN OUTDIR [bust|player|record|all] [TURNTABLE SLEEVES]
-SEQDIR holds manifest.json and bust/; TURNTABLE and SLEEVES are the folders tools/turntable.py and tools/sleeves.cjs wrote (for record)
+usage: python3 tools/pack_walkman.py SEQDIR HEADPHONES WALKMAN OUTDIR [bust|player|record|hold|all] [TURNTABLE SLEEVES | HAND POCKET]
+SEQDIR holds manifest.json and bust/; TURNTABLE and SLEEVES are the folders tools/turntable.py and tools/sleeves.cjs wrote (for record);
+HAND and POCKET are those of tools/hand.py and tools/pocket.py (for hold)
 """
 import sys, os, json, glob, math, shutil
 import numpy as np
@@ -67,4 +68,18 @@ if WHAT == 'record':
     Image.fromarray((np.dstack([rgb, al]) * 255).astype(np.uint8)).save(f'{OUT}/disc.webp', quality=90, method=6)
     im = Image.open(f'{OUT}/tape_motion.webp').convert('RGBA'); c = Image.new('RGBA', (im.width + 120, im.height + 120)); c.paste(im, (60, 60)); shade(c, 0, 0, 16, .5).save(f'{OUT}/tape_shadow.webp', quality=80)
     scene['record'] = json.load(open(f'{TT}/turntable.json')) | {'size': list(deck.size), 'layers': L, 'crate': {'size': [900, 420], **C}}
+if WHAT == 'hold':
+    HD, PK = sys.argv[6:8]; h = Image.open(f'{HD}/hand.png').convert('RGBA'); b = h.getbbox(); h.crop(b).save(f'{OUT}/hand.webp', quality=88, method=6)
+    body = Image.new('L', h.size); body.paste(Image.open(f'{WM}/body.png').convert('RGBA').getchannel('A'), (0, 100)); k = Image.new('L', h.size); k.paste(h.getchannel('A').point(lambda v: v * 120 // 255), (-16, 26))
+    a = ImageChops.multiply(k.filter(ImageFilter.GaussianBlur(15)), body); s = Image.new('RGBA', h.size, (60, 24, 12, 0)); s.putalpha(a); c = a.getbbox(); s.crop(c).save(f'{OUT}/hand_shadow.webp', quality=80, method=6)
+    at = lambda q: [q[0], q[1] - 100, q[2] - q[0], q[3] - q[1]]
+    # the pocket rides just outside the left edge of the shirt's graphic, which is measured in every frame
+    E, T = [], []
+    for i in range(N):
+        g = np.asarray(Image.open(f'{SEQ}/bust/{i:03d}.webp').convert('RGBA')).astype(int)[1080:1465]; q = ndimage.binary_opening((g[..., 3] > 200) & (g[..., :3].max(-1) > 125), iterations=3); lab, n = ndimage.label(ndimage.binary_closing(q, iterations=10)); q = lab == 1 + int(np.argmax(ndimage.sum(q, lab, range(1, n + 1)))); ys, xs = np.where(q)
+        E.append(min(xs[(ys >= a0) & (ys < a0 + 50)].min(initial=9999) for a0 in (60, 280))); T.append(ys.min() + 1080)
+    E, T = ndimage.gaussian_filter1d(np.array(E, float), 1.5, mode='nearest'), ndimage.gaussian_filter1d(np.array(T, float), 2, mode='nearest'); CW, CH, CX0, CY0 = 230, 320, 115, 30; M = len(glob.glob(f'{PK}/pocket_*.png')); sheet = Image.new('RGBA', (CW * 9, CH * -(-M // 9)))
+    for i in range(M): sheet.paste(Image.open(f'{PK}/pocket_{i:03d}.png').convert('RGBA').crop((CX0, CY0, CX0 + CW, CY0 + CH)), (i % 9 * CW, i // 9 * CH))
+    sheet.save(f'{OUT}/pocket.webp', quality=88, method=6); yaw = np.radians(-90 + np.arange(N) * 180 / (N - 1) + 20)
+    scene['hold'] = {'hand': at(b), 'hand_shadow': at(c), 'pocket': {'cell': [CW, CH], 'cols': 9, 'count': M, 'mid': [230 - CX0, 230 - CY0], 'at': [[round(float(E[i] - 32 * np.cos(yaw[i])), 1), round(float(T[i] + 70), 1)] for i in range(N)]}}
 json.dump(scene, open(f'{OUT}/scene.json', 'w'), separators=(',', ':')); print(sorted(scene), scene.get('player', {}).get('jack'), [p for p in scene['bust']['pads'][::13]] if 'bust' in scene else '')
