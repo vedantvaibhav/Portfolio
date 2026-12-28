@@ -8,7 +8,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.rende
 S.render.resolution_x = S.render.resolution_y = 600; S.view_settings.view_transform = 'Standard'; S.render.image_settings.color_mode = 'RGBA'
 def mat(n, col, rough=.35, metal=0, coat=0, img=None):
     m = bpy.data.materials.new(n); m.use_nodes = True; t = m.node_tree; I = t.nodes['Principled BSDF'].inputs; I['Base Color'].default_value = (*col, 1); I['Roughness'].default_value = rough; I['Metallic'].default_value = metal; I['Coat Weight'].default_value = coat; I['Coat Roughness'].default_value = .06
-    if img: x = t.nodes.new('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.abspath(img)); t.links.new(x.outputs[0], I['Base Color']); t.links.new(x.outputs[0], I['Emission Color']); I['Emission Strength'].default_value = .25
+    if img: x = t.nodes.new('ShaderNodeTexImage'); x.image = bpy.data.images.load(os.path.abspath(img)); t.links.new(x.outputs[0], I['Base Color']); t.links.new(x.outputs[0], I['Emission Color']); I['Emission Strength'].default_value = .32
     return m
 CREAM, KEY, DARK, METAL, WHITE = mat('cream', (.83, .79, .68), .32, coat=.6), mat('key', (.90, .13, .02), .3, coat=.6), mat('dark', (.012, .013, .016), .22, coat=1), mat('metal', (.72, .73, .75), .28, 1), mat('white', (.85, .85, .83), .4)
 root = bpy.data.objects.new('root', None); S.collection.objects.link(root)
@@ -21,7 +21,7 @@ def box(x, y, z, w, h, d): bpy.ops.mesh.primitive_cube_add(size=1, location=(x, 
 def cyl(x, y, z, r, d, rot=(0, 0, 0)): bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=r, depth=d, location=(x, y, z), rotation=rot); return bpy.context.object
 W = 2.5
 add(box(0, 0, .22, W, W, .44), CREAM, .15); add(box(0, .10, .445, W - .34, W - .54, .03), DARK, .012)
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, .10, .4615)); s = bpy.context.object; s.scale = (W - .50, W - .70, 1); add(s, mat('cover', (1, 1, 1), .25, coat=1, img=COVER))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, .10, .4615)); s = bpy.context.object; s.scale = (W - .50, W - .70, 1); add(s, mat('cover', (1, 1, 1), .6, coat=.12, img=COVER))
 for i, x in enumerate((-.62, -.18, .26)): add(box(x, W / 2 + .035, .22, .36, .12, .22), KEY if i < 2 else METAL, .035)
 add(cyl(.84, W / 2 + .02, .22, .13, .10, (math.pi / 2, 0, 0)), DARK, .02)
 add(cyl(W / 2 - .32, -W / 2 + .19, .445, .055, .03), KEY)
