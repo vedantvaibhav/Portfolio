@@ -1,18 +1,37 @@
 # Portfolio
 
-An "About me" page built around a caricature bust of Vedant. As you scroll, he turns: a full bust in the hero, close-ups of the face while the résumé scrolls by, then the back of his head for Works.
-
-The page now plays an **image sequence**: pre-rendered turntable frames of the character, scrubbed by scroll (`src/seq.js`). The earlier real-time 3D head is still there at `?3d` (see "The 3D head" below).
+Vedant's portfolio: a caricature bust in a work jacket with a tape player clipped to the zip. Each tape is a category (Product, Motion, Code, Me). He turns as you scroll, and swaps the tape when the category changes.
 
 ## Run it
 
+It is plain HTML, CSS and JavaScript, no build step. From this folder:
+
 ```bash
-npm install
-npm run build
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Then open http://localhost:8000 (run it from this folder). `npm run watch` rebuilds `assets/seq.js` and `assets/app.js` as you edit `src/`.
+Then open http://localhost:8000.
+
+## Change it
+
+- **Words, projects, links:** `site/content.js`. A project's `cover` is either a drawn sample (0, 1, 2) or the path of a picture, such as `'site/work/mysa.jpg'`. Its page is at `#product/its-slug`. Set `sample: ''` when the samples are gone.
+- **Colours, music, how far he turns:** the top of `site/site.js`. `CLIP` places the player on the jacket.
+- **Look of the page:** `site/styles.css`.
+- **His pictures:** `site/assets/`, with lighter copies for phones in `site/assets/small/`. Made by these, in order (the first two need the frames in `previews/walkman/assets/bust` and the front view `character-sheet/v11/takes/front_a.jpg`):
+
+```bash
+python3 tools/jacket_tag.py BUSTDIR TAKE.jpg tagged.png      # the sleeve tag
+python3 tools/jacket_rig.py BUSTDIR tagged.png site/assets   # head, collar and the swaying jacket
+python3 tools/clip_player.py OUTDIR FONTDIR COVER.png ANGLE  # the player, once per category
+python3 tools/pack_jacket.py RENDERS site/assets             # the player's pictures on one sheet each
+python3 tools/pack_site.py site/assets                       # the phone copies
+```
+
+Only his head really turns; the jacket is one front picture that sways up to 13 degrees.
+
+## Earlier versions
+
+Studies are in `previews/`. The first site, where he turns all the way round as you scroll, is `previews/turntable/`; the notes below are about that one. It needs `npm install` and `npm run build` after a change in `src/`.
 
 ## The image sequence
 

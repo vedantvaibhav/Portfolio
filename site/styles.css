@@ -1,0 +1,69 @@
+:root { --ink: #17171c; --bg: #a9c6ff; --l: clamp(20px, 3.4vw, 60px); --fig: 46vw; --rail: 0px; color-scheme: light; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.45 "Familjen Grotesk", system-ui, sans-serif; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
+
+.stage, #scene { position: fixed; inset: 0; width: 100%; height: 100%; }
+.stage { overflow: hidden; z-index: 0; }
+#scene { z-index: 4; pointer-events: none; }
+.ground { position: absolute; inset: 0; background: var(--bg); }
+.flood { clip-path: circle(0 at 50% 50%); }
+#grab { position: fixed; z-index: 3; cursor: grab; touch-action: pan-y; }
+#grab.held { cursor: grabbing; }
+#rack button, #machine { position: fixed; z-index: 3; border-radius: 12px; }
+#machine { z-index: 5; }
+#rack span { position: absolute; inset: 9%; display: none; place-items: center; font: 400 clamp(15px, 1.6vw, 24px)/1 "Caveat Brush", cursive; border: 2px dashed color-mix(in srgb, var(--ink) 50%, transparent); border-radius: 10px; }
+#rack .away span { display: grid; }
+
+main { position: relative; z-index: 2; margin-right: var(--fig); padding-left: calc(var(--l) + var(--rail)); }
+header { padding: clamp(24px, 5vh, 52px) 0 0; }
+h1 { margin: 0 0 6px; font-size: clamp(32px, 3.2vw, 50px); line-height: 1.05; letter-spacing: -.02em; }
+header p { margin: 0; text-wrap: pretty; }
+.keys { display: flex; gap: 8px; margin: 14px 0 10px; }
+.keys button { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 15px; }
+header .tip { font-size: 15px; }
+section { padding: clamp(28px, 5vh, 56px) 0 clamp(20px, 5vh, 50px); }
+section:last-child { min-height: calc(100vh - 80px); }
+h2 { margin: 0 0 10px; font: 400 clamp(60px, 7vw, 116px)/.95 "Caveat Brush", cursive; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 24px 18px; }
+li:first-child { grid-column: 1 / -1; }
+.card { display: block; text-decoration: none; }
+.pic { display: block; overflow: hidden; border-radius: 18px; aspect-ratio: 4 / 3; box-shadow: 0 16px 30px -18px #1b163c99; }
+li:first-child .pic { aspect-ratio: 16 / 10; }
+.pic svg, .pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+.t { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px 0; font-weight: 700; font-size: 18px; }
+.t i { font-style: normal; font-weight: 500; font-size: 15px; }
+.d { display: block; padding: 0 2px; font-size: 15px; }
+@media (hover: hover) { .card:hover svg, .card:hover img { transform: scale(1.035); } }
+h3 { margin: 34px 0 8px; font-size: 22px; line-height: 1.2; }
+.about p, #project p { margin: 0 0 12px; max-width: 62ch; text-wrap: pretty; }
+.about { font-size: 20px; }
+.stickers, .links { display: flex; flex-wrap: wrap; gap: 8px; }
+.stickers button, .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #fff; font-weight: 700; text-decoration: none; }
+.stickers button { transition: background .2s, color .2s; }
+.stickers button:active, .links a { background: var(--ink); color: #fff; }
+@media (hover: hover) { .stickers button:hover { background: var(--ink); color: #fff; } }
+dl, dd { margin: 0; }
+section dl div { display: flex; gap: 14px; padding: 11px 0; border-top: 2px solid var(--ink); }
+section dt { font-weight: 700; } section dd:last-child { margin-left: auto; white-space: nowrap; }
+#project { padding: clamp(18px, 3.5vh, 36px) 0 50px; }
+#project h2 { margin: 2px 0 14px; outline: 0; font-size: clamp(50px, 6vw, 100px); overflow-wrap: break-word; }
+#project > .pic { aspect-ratio: 16 / 10; }
+.back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 4px; }
+.facts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 18px; }
+.facts dt { font-size: 15px; } .facts dd { font-weight: 700; }
+.next { display: flex; align-items: center; gap: 18px; margin-top: 44px; padding: 12px; border-radius: 24px; background: #fff; text-decoration: none; }
+.next .pic { flex: 0 0 38%; border-radius: 14px; box-shadow: none; } .next b { display: block; font: 400 clamp(28px, 2.8vw, 44px)/1 "Caveat Brush", cursive; }
+footer { padding: 0 0 30px; font-size: 14px; }
+
+@media (max-width: 960px) {
+  :root { --fig: 0px !important; --rail: 0px !important; }
+  .stage, #scene { height: var(--sh, 460px); bottom: auto; }
+  .stage { z-index: 3; box-shadow: 0 10px 20px -14px #1b163c80; }
+  main { margin: 0; padding: var(--sh, 460px) 16px 0; }
+  header { padding-top: 22px; } section { padding: 22px 0; } html { scroll-padding-top: var(--sh, 460px); } h2 { font-size: 60px; } #project { padding-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .pic svg, .pic img, .stickers button { transition: none; } }
