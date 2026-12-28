@@ -1,5 +1,6 @@
 """Bakes the headphones into his frames and crops the player's layers for previews/walkman.
-usage: python3 tools/pack_walkman.py SEQDIR HEADPHONES WALKMAN OUTDIR [bust|player|all]     SEQDIR holds manifest.json and bust/
+usage: python3 tools/pack_walkman.py SEQDIR HEADPHONES WALKMAN OUTDIR [bust|player|record|all] [TURNTABLE SLEEVES]
+SEQDIR holds manifest.json and bust/; TURNTABLE and SLEEVES are the folders tools/turntable.py and tools/sleeves.cjs wrote (for record)
 """
 import sys, os, json, glob, math, shutil
 import numpy as np
@@ -43,4 +44,27 @@ if WHAT in ('player', 'all'):
         else: layers[n] = [tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]]
     bb = layers['body']; a = np.asarray(L['body'])[..., 3]; right = np.where(a.any(0))[0].max(); rows = np.where(a[:, right - 3] > 128)[0]
     scene['player'] = {'size': S, 'tape': layers['tape_motion'], 'body': bb, 'jack': [int(right), int(rows.mean())], 'layers': layers}
+if WHAT == 'record':
+    TT, SL = sys.argv[6:8]; near = []                                    # the pad on the left of the picture, for a cord that runs to his right hand side
+    for i in range(N):
+        a = np.asarray(Image.open(f'{HP}/front_{i:03d}.png').convert('RGBA')).astype(int); lab, n = ndimage.label(ndimage.binary_closing((a[..., 3] > 200) & (a[..., 0] > 150) & (a[..., 0] - a[..., 2] > 90), iterations=3))
+        xs = [(ndimage.center_of_mass(lab == k)[1], np.where((lab == k).any(1))[0].max()) for k in range(1, n + 1) if (lab == k).sum() > 250]; near.append(min(xs) if xs else None)
+    ang = np.array([-90 + i * 180 / (N - 1) for i in range(N)]); good = [i for i in range(N) if near[i] and ang[i] < 20]; X, Y = (np.interp(range(N), good, [near[i][j] for i in good]) for j in (0, 1)); X = X + (543 - X) * np.clip((ang - 20) / 45, 0, 1)
+    scene['bust']['padsL'] = [[round(float(x), 1), round(float(y) - 8, 1)] for x, y in zip(ndimage.gaussian_filter1d(X, 1.2, mode='nearest'), ndimage.gaussian_filter1d(Y, 1.2, mode='nearest'))]
+    def crop(im, name): b = im.getbbox(); im.crop(b).save(f'{OUT}/{name}.webp', quality=86, method=6); return [b[0], b[1], b[2] - b[0], b[3] - b[1]]
+    def shade(im, dx, dy, blur, a): k = Image.new('L', im.size); k.paste(im.getchannel('A').point(lambda v: int(v * a)), (dx, dy)); s = Image.new('RGBA', im.size, (22, 18, 40, 0)); s.putalpha(k.filter(ImageFilter.GaussianBlur(blur))); return s
+    deck = Image.open(f'{TT}/deck.png').convert('RGBA'); big = lambda im: (lambda c: (c.paste(im, (0, 0)), c)[1])(Image.new('RGBA', (im.width, im.height + 60)))
+    L = {'deck': crop(deck, 'deck'), 'deck_shadow': crop(shade(big(deck), 6, 34, 24, .5), 'deck_shadow')}
+    for i in range(6): im = Image.open(f'{TT}/arm_{i}.png').convert('RGBA'); L[f'arm_{i}'] = crop(im, f'arm_{i}'); L[f'armsh_{i}'] = crop(shade(im, 9, 20 if i in (0, 5) else 34, 6, .42), f'armsh_{i}')
+    C = {n: crop(Image.open(f'{TT}/{n}.png').convert('RGBA'), n) for n in ('crate_back', 'crate_front')}
+    for f in glob.glob(f'{SL}/*.png'): im = Image.open(f).convert('RGBA'); n = os.path.basename(f)[:-4]; (im.convert('RGB').resize((640, 640), Image.LANCZOS) if n.startswith('sleeve') else im.resize((300, 300), Image.LANCZOS)).save(f'{OUT}/{n}.webp', quality=88, method=6)
+    # the record: grooves, track gaps, and the bow-tie sheen that stays put while it turns
+    n = 900; y, x = np.mgrid[:n, :n] * 2. / (n - 1) - 1; r = np.hypot(x, y); th = np.arctan2(y, x); rng = np.random.default_rng(3); g = ndimage.gaussian_filter1d(rng.normal(size=1400), .7); g = np.interp(r, np.linspace(0, 1.42, 1400), g)
+    sheen = sum(a * np.exp(-((np.angle(np.exp(1j * (th - c)))) / w) ** 2) for a, c, w in ((.42, -2.2, .20), (.42, .94, .20), (.16, -1.2, .30), (.16, 1.94, .30)))
+    v = .055 + .012 * g + sheen * (.72 + .30 * g) * np.clip((r - .36) / .1, 0, 1) * np.clip((.985 - r) / .03, 0, 1)
+    for q in (.40, .56, .74, .955): v = np.where(abs(r - q) < .006, v * .35 + .02, v)
+    v = np.where(r > .975, .13 + .2 * np.exp(-((th + 2.2) / .5) ** 2), v); rgb = np.stack([v * .98, v * .98, v * 1.06], -1).clip(0, 1); al = np.clip((1 - r) * n / 2, 0, 1)
+    Image.fromarray((np.dstack([rgb, al]) * 255).astype(np.uint8)).save(f'{OUT}/disc.webp', quality=90, method=6)
+    im = Image.open(f'{OUT}/tape_motion.webp').convert('RGBA'); c = Image.new('RGBA', (im.width + 120, im.height + 120)); c.paste(im, (60, 60)); shade(c, 0, 0, 16, .5).save(f'{OUT}/tape_shadow.webp', quality=80)
+    scene['record'] = json.load(open(f'{TT}/turntable.json')) | {'size': list(deck.size), 'layers': L, 'crate': {'size': [900, 420], **C}}
 json.dump(scene, open(f'{OUT}/scene.json', 'w'), separators=(',', ':')); print(sorted(scene), scene.get('player', {}).get('jack'), [p for p in scene['bust']['pads'][::13]] if 'bust' in scene else '')
